@@ -169,14 +169,14 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.4';
+const VERSION='v1.0.5';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
 const SKILLS={
   fireball:{name:'火球术',desc:'自动向最近的怪物发射火球',rarity:'c'},
   blade:{name:'半月弯刀',desc:'刀光环绕自身，切割靠近的怪物',rarity:'c'},
-  firewall:{name:'火墙',desc:'沿移动路径铺燃烧火径，站定脚下续火',rarity:'r'},
+  firewall:{name:'火墙',desc:'沿走过的路径留下燃烧火墙',rarity:'r'},
   lightning:{name:'雷电术',desc:'周期性引天雷轰击随机怪物',rarity:'r'},
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r'},
   skeleton:{name:'召唤神兽',desc:'召唤神兽替你作战，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e'},
@@ -199,7 +199,7 @@ const PETS_LINE=[
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
   blade:(a,b)=>`环绕飞刀 ${1+a}→${1+b} 把`,
-  firewall:(a,b)=>`火径更密 · 持续 ${(3+0.4*a).toFixed(1)}→${(3+0.4*b).toFixed(1)} 秒`,
+  firewall:(a,b)=>`火墙 ${a}→${b} 堵`,
   lightning:(a,b)=>`落雷 ${a}→${b} 道`,
   talisman:(a,b)=>`火符 ${a}→${b} 张`,
   skeleton:(a,b)=>`召唤 ${a}→${b} 只 · +${PETS_LINE[b-1].name}`,
@@ -343,7 +343,7 @@ const G={
   px:0,py:0,hp:100,maxHp:100,level:1,xp:0,xpNext:5,
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
   skills:{},gear:{weapon:0,staff:0,bracelet:0,necklace:0,armor:0,ring:0},cd:{},curse:0,
-  bladeAngle:0,bladePos:[],fireAcc:0,fireCd:0,
+  bladeAngle:0,bladePos:[],fireDx:1,fireDy:0,
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
   banner:'',bannerT:0,scene:0,
   pendingLevelUps:0,choices:null,rerollLeft:0,
@@ -566,11 +566,6 @@ function fireProj(x,y,ang,speed,dmg,r,color,homing,pierce,life,kind){
   p.vx=Math.cos(ang)*speed;p.vy=Math.sin(ang)*speed;
   p.dmg=dmg;p.r=r;p.color=color;p.homing=homing;p.pierce=pierce;p.life=life;p.kind=kind||'orb';
 }
-function dropFire(x,y,lv){
-  const z=alloc(zones);if(!z)return;
-  z.alive=true;z.kind='fire';z.x=x;z.y=y;
-  z.r=55+6*lv;z.dur=3+0.4*lv;z.tick=0;z.dmg=[0,8,6,5,5,5][lv]*dmgMul();z.slow=0;
-}
 function castSkill(id){
   const lv=G.skills[id];if(!lv)return;
   let mul=dmgMul();
@@ -590,6 +585,17 @@ function castSkill(id){
       }
       sfx('shoot');
       G.cd[id]=Math.max(0.5,0.95-0.09*lv);
+      break;
+    }
+    case 'firewall':{
+      const gap=70-5*lv;
+      for(let i=0;i<lv;i++){
+        const z=alloc(zones);if(!z)break;
+        z.alive=true;z.kind='fire';
+        z.x=G.px-G.fireDx*gap*i;z.y=G.py-G.fireDy*gap*i;
+        z.r=55+6*lv;z.dur=3+0.4*lv;z.tick=0;z.dmg=[0,8,6,5,5,5][lv]*mul;z.slow=0;
+      }
+      G.cd[id]=Math.max(1.4,2.4-0.15*lv);
       break;
     }
     case 'lightning':{
@@ -925,7 +931,7 @@ function resetGame(){
   G.px=0;G.py=0;G.hp=100;G.maxHp=100;G.level=1;G.xp=0;G.xpNext=xpNeed(1);
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
   G.skills={fireball:1};G.gear={weapon:0,staff:0,bracelet:0,necklace:0,armor:0,ring:0};G.cd={};G.curse=0;
-  G.bladeAngle=0;G.bladePos.length=0;G.fireAcc=0;G.fireCd=0;
+  G.bladeAngle=0;G.bladePos.length=0;G.fireDx=1;G.fireDy=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
   G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.resumeT=0;
   G.scene=0;
@@ -1053,24 +1059,9 @@ function update(dt){
   const ml=Math.hypot(mx,my);
   if(ml>0.01){
     const cl=Math.min(ml,1);
-    const mv=moveSpeed()*cl*dt;
-    G.px+=mx/ml*mv;G.py+=my/ml*mv;
-    const flv=G.skills.firewall||0;
-    if(flv){
-      G.fireAcc+=mv;
-      const gap=70-5*flv;
-      while(G.fireAcc>=gap){
-        G.fireAcc-=gap;
-        dropFire(G.px-mx/ml*G.fireAcc,G.py-my/ml*G.fireAcc,flv);
-      }
-    }
-  }else{
-    G.fireAcc=0;
-    const flv=G.skills.firewall||0;
-    if(flv){
-      G.fireCd-=dt/cdMul();
-      if(G.fireCd<=0){dropFire(G.px,G.py,flv);G.fireCd=Math.max(1.4,2.4-0.15*flv)}
-    }
+    G.px+=mx/ml*moveSpeed()*cl*dt;
+    G.py+=my/ml*moveSpeed()*cl*dt;
+    G.fireDx=mx/ml;G.fireDy=my/ml;
   }
   G.buffT=Math.max(0,G.buffT-dt);
   G.invT=Math.max(0,G.invT-dt);
@@ -1097,7 +1088,7 @@ function update(dt){
     }
   }
   for(const id in G.skills){
-    if(id==='blade'||id==='skeleton'||id==='heal'||id==='firewall')continue;
+    if(id==='blade'||id==='skeleton'||id==='heal')continue;
     G.cd[id]=(G.cd[id]||0)-dt/cdMul();
     if(G.cd[id]<=0)castSkill(id);
   }
