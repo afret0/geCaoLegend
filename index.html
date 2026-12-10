@@ -169,9 +169,11 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.5';
+const VERSION='v1.0.6';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
+const POISON_VULN=1.2;
+const poisonDur=lv=>3.5+0.5*lv;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
 const SKILLS={
   fireball:{name:'火球术',desc:'自动向最近的怪物发射火球',rarity:'c'},
@@ -181,7 +183,7 @@ const SKILLS={
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r'},
   skeleton:{name:'召唤神兽',desc:'召唤神兽替你作战，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e'},
   meteor:{name:'流星火雨',desc:'召唤流星火雨，轰击怪物最密集处',rarity:'l'},
-  poison:{name:'施毒术',desc:'周期性毒染附近怪物，毒伤可叠加',rarity:'r'},
+  poison:{name:'施毒术',desc:'周期性毒染附近怪物，毒伤可叠加，中毒者受到的伤害+20%',rarity:'r'},
   roar:{name:'狮子吼',desc:'周期性震退并定身周围怪物',rarity:'r'},
   heal:{name:'治愈术',desc:'持续回复气血',rarity:'c'},
   chain:{name:'地狱雷光',desc:'闪电在怪物之间弹射',rarity:'e'},
@@ -204,7 +206,7 @@ const SKILL_LV_TXT={
   talisman:(a,b)=>`火符 ${a}→${b} 张`,
   skeleton:(a,b)=>`召唤 ${a}→${b} 只 · +${PETS_LINE[b-1].name}`,
   meteor:(a,b)=>`流星 ${a}→${b} 颗`,
-  poison:(a,b)=>`施毒目标 ${3+a}→${3+b} 个`,
+  poison:(a,b)=>`施毒目标 ${3+a}→${3+b} 个 · 毒持续 ${poisonDur(a)}→${poisonDur(b)} 秒`,
   roar:(a,b)=>`震退 ${a}→${b} 米`,
   heal:(a,b)=>`回血 ${a}→${b}/秒`,
   chain:(a,b)=>`弹射 ${3+a}→${3+b} 次`,
@@ -502,7 +504,8 @@ function randomItem(noRevive,noPearl){
   return ks[Math.floor(Math.random()*ks.length)];
 }
 function damageEnemy(e,dmg,quiet){
-  if(!inView(e))return;
+  if(!inView(e))return 0;
+  if(e.poisonT>0)dmg*=POISON_VULN;
   const crit=!quiet&&Math.random()<0.08*G.gear.necklace;
   const d=crit?dmg*2:dmg;
   if(G.leechT>0)G.leechAcc=Math.min(G.leechAcc+d*0.02,8);
@@ -510,6 +513,7 @@ function damageEnemy(e,dmg,quiet){
   if(!quiet)spawnText(e.x+rand(-6,6),e.y-e.r-4,crit?'暴击 '+Math.round(d):String(Math.round(d)),crit?'#ffd166':e.boss?'#e8a33d':'#e6d9b8',crit?15:e.boss?15:12);
   sfx('hit');
   if(e.hp<=0)killEnemy(e);
+  return d;
 }
 function killEnemy(e){
   e.alive=false;G.kills++;
@@ -633,7 +637,7 @@ function castSkill(id){
       for(let i=0;i<n;i++){
         const e=list[i];
         if(Math.hypot(e.x-G.px,e.y-G.py)>420)break;
-        e.poisonT=4;
+        e.poisonT=poisonDur(lv);
         e.poisonStacks=Math.min(e.poisonStacks+1,5);
         e.poisonDmg=(3+2*lv)*mul;
         spawnEffect(e.x,e.y,0,e.r+16,0.4,'flash','#7dbb5e');
@@ -1158,10 +1162,10 @@ function update(dt){
       e.poisonTick-=dt;
       if(e.poisonTick<=0){
         e.poisonTick=0.5;
-        damageEnemy(e,e.poisonDmg*e.poisonStacks,true);
+        const pd=damageEnemy(e,e.poisonDmg*e.poisonStacks,true);
         if(!e.alive)continue;
         if(inView(e)){
-          spawnText(e.x+rand(-6,6),e.y-e.r-4,String(Math.round(e.poisonDmg*e.poisonStacks)),'#9fd66f',11);
+          spawnText(e.x+rand(-6,6),e.y-e.r-4,String(Math.round(pd)),'#9fd66f',11);
           spawnParts(e.x+rand(-e.r,e.r)*0.6,e.y-e.r*0.5,'#9fd66f',2);
         }
       }
