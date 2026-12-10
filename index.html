@@ -181,7 +181,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.40';
+const VERSION='v1.0.41';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -550,7 +550,7 @@ window.addEventListener('resize',resize);
 resize();
 function mkPool(n,f){const a=[];for(let i=0;i<n;i++){const o=f();o.alive=false;a.push(o)}return a}
 function alloc(pool){for(let i=0;i<pool.length;i++)if(!pool[i].alive)return pool[i];return null}
-const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',tier:0,boss:false,elite:false,cmd:false,cmdIdx:0,hitCd:0,slowT:0,stunT:0,paraCd:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,poisonGen:0,flash:0,ph:0,gi:0}));
+const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',tier:0,boss:false,elite:false,cmd:false,cmdIdx:0,exec:false,hitCd:0,slowT:0,stunT:0,paraCd:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,poisonGen:0,flash:0,ph:0,gi:0}));
 const projs=mkPool(220,()=>({x:0,y:0,vx:0,vy:0,r:0,dmg:0,life:0,pierce:0,homing:false,color:'',kind:'orb'}));
 const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0,mLeft:0,mCd:0}));
@@ -666,7 +666,7 @@ function spawnEnemy(){
     if(n>=6)elite=false;
   }
   const em=elite?2:1;
-  e.alive=true;e.boss=false;e.elite=elite;e.cmd=false;e.tier=ti;
+  e.alive=true;e.boss=false;e.elite=elite;e.cmd=false;e.exec=false;e.tier=ti;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
   e.maxHp=e.hp=Math.round(tier.hp*hpScale*(elite?6:1));
   e.speed=tier.speed*rand(0.9,1.1)*(elite?0.9:1)*(G.t>600&&G.kills<WIN_KILLS?1+(G.t-600)/1050:1);
@@ -685,7 +685,7 @@ function spawnBoss(){
   const e=freeEnemySlot();if(!e)return;
   const a=Math.random()*TAU,d=Math.max(W,H)/2+120;
   const scale=(1+cycle*0.7)*(G.ramped?1.3:1);
-  e.alive=true;e.boss=true;e.elite=false;e.cmd=false;e.tier=TIERS.length;
+  e.alive=true;e.boss=true;e.elite=false;e.cmd=false;e.exec=false;e.tier=TIERS.length;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
   e.maxHp=e.hp=Math.round(((chapter?900+idx*450:350+idx*300)+G.t*1.5)*scale);
   e.speed=chapter?62+idx*2.5:58+idx*2.5;
@@ -709,7 +709,7 @@ function spawnCommander(){
   }
   const e=freeEnemySlot();if(!e)return;
   const a=Math.random()*TAU,d=Math.max(W,H)/2+110;
-  e.alive=true;e.boss=false;e.elite=false;e.cmd=true;e.cmdIdx=idx;e.tier=TIERS.length;
+  e.alive=true;e.boss=false;e.elite=false;e.cmd=true;e.exec=false;e.cmdIdx=idx;e.tier=TIERS.length;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
   e.maxHp=e.hp=Math.round((350+G.t*1.5)*0.65*(G.ramped?1.3:1));
   e.speed=66+(G.cmdCount%3)*2;
@@ -723,6 +723,20 @@ function spawnCommander(){
   banner(`⚔ 统领来袭：${c.name}`);
   sfx('boss');
   console.info('hit, 统领生成, name: '+c.name+', hp: '+e.maxHp+', t: '+Math.floor(G.t));
+}
+function spawnExecutioner(){
+  let e=freeEnemySlot();
+  if(!e){for(const v of enemies)if(v.alive&&!v.boss&&!v.cmd&&!v.elite){e=v;break}}
+  if(!e){for(const v of enemies)if(v.alive&&!v.exec){e=v;break}}
+  if(!e)return;
+  const a=Math.random()*TAU,d=Math.max(W,H)/2+120;
+  e.alive=true;e.boss=true;e.elite=false;e.cmd=false;e.exec=true;e.tier=TIERS.length;
+  e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
+  e.maxHp=e.hp=1e9;e.speed=600;e.dmg=1e9;e.xp=0;e.r=46;e.color='#ff2d2d';e.label='玛法判官';
+  e.hitCd=0;e.slowT=0;e.stunT=0;e.paraCd=0;e.poisonT=0;e.poisonStacks=0;e.poisonTick=0;e.poisonDmg=0;e.poisonGen=0;e.flash=0;e.ph=Math.random()*TAU;
+  banner('☠ 击杀未达标 · 玛法判官降临！');
+  sfx('boss');
+  console.info('done, 处决判官生成, kills: '+G.kills+', 门槛: '+WIN_KILLS+', t: '+Math.floor(G.t));
 }
 function spawnItem(x,y,kind,guar){
   let it=alloc(items);
@@ -740,6 +754,7 @@ function randomItem(noRevive,noPearl){
 }
 function damageEnemy(e,dmg,quiet){
   if(!inView(e))return 0;
+  if(e.exec)return 0;
   if(e.poisonT>0)dmg*=POISON_VULN;
   const crit=!quiet&&Math.random()<0.08*G.gear.necklace;
   const d=crit?dmg*2:dmg;
@@ -1796,11 +1811,13 @@ function update(dt){
     const dx=G.px-e.x,dy=G.py-e.y,d=Math.hypot(dx,dy)||1;
     e.paraCd=Math.max(0,e.paraCd-dt);
     if(d>1&&e.stunT<=0){
-      if(G.hideT>0&&G.hideAlert<=0){const wa=e.ph+G.t*0.4;e.x+=Math.cos(wa)*e.speed*0.15*slow*dt;e.y+=Math.sin(wa)*e.speed*0.15*slow*dt}
+      if(e.exec){e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt}
+      else if(G.hideT>0&&G.hideAlert<=0){const wa=e.ph+G.t*0.4;e.x+=Math.cos(wa)*e.speed*0.15*slow*dt;e.y+=Math.sin(wa)*e.speed*0.15*slow*dt}
       else{e.x+=dx/d*e.speed*slow*dt;e.y+=dy/d*e.speed*slow*dt}
     }
     if(d<e.r+12&&e.hitCd<=0){
       e.hitCd=0.8;
+      if(e.exec){G.hp=0;G.hurtFlash=0.4;G.shake=3;spawnText(G.px,G.py-30,'☠ 处决','#ff2d2d',22);sfx('hurt');gameOver(false);return}
       if(G.invT>0)continue;
       if(G.skills.magicshield&&G.msCd<=0){
         G.msCd=msCdMax(G.skills.magicshield);
@@ -1949,7 +1966,11 @@ function update(dt){
   }
   G.bannerT=Math.max(0,G.bannerT-dt);
   G.score=G.kills*10+Math.floor(G.t)*5+G.bossKills*200;
-  if(G.t>=WIN_TIME){gameOver(G.kills>=WIN_KILLS);return}
+  if(G.t>=WIN_TIME){
+    if(G.kills>=WIN_KILLS){gameOver(true);return}
+    let hasExec=false;for(const v of enemies)if(v.alive&&v.exec)hasExec=true;
+    if(!hasExec)spawnExecutioner();
+  }
   G.hudCd-=dt;
   if(G.hudCd<=0){G.hudCd=0.1;refreshHud()}
 }
@@ -2487,7 +2508,27 @@ const MONART={
   '祖玛卫士':f=>artZuma(f,0),'祖玛雕像':f=>artZuma(f,1),
   '赤月恶魔':artRedmoon,'双头金刚':artTwinhead
 };
-const BOSSART={'骷髅精灵':artBossSkeleton,'沃玛教主':artBossWoma,'祖玛教主':artBossZuma,'赤月恶魔':artBossRedmoon};
+function artExecutioner(f){
+  const gl=0.6+0.4*Math.sin(G.t*3+MP);
+  ctx.strokeStyle=mc('#5a0d0d');ctx.lineWidth=2.6;
+  for(let i=-2;i<=2;i++){
+    ctx.beginPath();ctx.moveTo(i*2.8,6);
+    ctx.quadraticCurveTo(i*2.8+Math.sin(G.t*3+MP+i)*1.4*MW,9,i*2.8+Math.sin(G.t*3+MP+i)*1.8*MW,11.4);
+    ctx.stroke();
+  }
+  mtr(-7.5,7,7.5,7,0,-7.5,'#7d1414');
+  mel(0,2,7,7.5,'#8f1a1a');
+  mci(0,-6.5,5,'#5a0d0d');
+  mtr(-4.5,-9.5,-6.5,-13.5,-2,-10,'#3a0808');
+  mtr(4.5,-9.5,6.5,-13.5,2,-10,'#3a0808');
+  mglow(-2.2,-6.5,2.4,'255,45,45',0.4*gl);mglow(2.2,-6.5,2.4,'255,45,45',0.4*gl);
+  mci(-2.2,-6.5,1.2,'#ff2d2d');mci(2.2,-6.5,1.2,'#ff2d2d');
+  ctx.strokeStyle=mc('#e8d5b0');ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(f*6,-1);ctx.lineTo(f*10.5,-6);ctx.stroke();
+  mci(f*10.8,-6.3,1.7,'#ff2d2d');
+  mglow(0,0,12,'255,45,45',0.12*gl);
+}
+const BOSSART={'骷髅精灵':artBossSkeleton,'沃玛教主':artBossWoma,'祖玛教主':artBossZuma,'赤月恶魔':artBossRedmoon,'玛法判官':artExecutioner};
 const PIX={};
 function bakeSprite(def){
   const rows=def.rows,h=rows.length,w=rows[0].length;
@@ -4700,15 +4741,21 @@ function drawCharPreview(){
       ctx.fillText('✦ ✦',e.x,e.y-vr-5+Math.sin(G.t*6+e.ph)*1.5);
     }
     if(e.boss){
-      ctx.fillStyle='#e8dcc0';
       ctx.font='bold 13px sans-serif';
       ctx.textAlign='center';
-      ctx.fillText(e.label,e.x,e.y-vr-14);
-      const bw=vr*2.2;
-      ctx.fillStyle='rgba(0,0,0,0.6)';
-      ctx.fillRect(e.x-bw/2,e.y-vr-10,bw,5);
-      ctx.fillStyle='#c0392b';
-      ctx.fillRect(e.x-bw/2,e.y-vr-10,bw*clamp(e.hp/e.maxHp,0,1),5);
+      if(e.exec){
+        ctx.fillStyle='#ff2d2d';
+        ctx.font='bold 15px sans-serif';
+        ctx.fillText('☠ '+e.label+' ☠',e.x,e.y-vr-14);
+      }else{
+        ctx.fillStyle='#e8dcc0';
+        ctx.fillText(e.label,e.x,e.y-vr-14);
+        const bw=vr*2.2;
+        ctx.fillStyle='rgba(0,0,0,0.6)';
+        ctx.fillRect(e.x-bw/2,e.y-vr-10,bw,5);
+        ctx.fillStyle='#c0392b';
+        ctx.fillRect(e.x-bw/2,e.y-vr-10,bw*clamp(e.hp/e.maxHp,0,1),5);
+      }
     }
   }
   for(let pi=0;pi<pets.length;pi++){
