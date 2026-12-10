@@ -180,12 +180,12 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.36';
+const VERSION='v1.0.37';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
 const POISON_SPREAD_R=150;
-const MS_CD=[13,12,11,9,8];
+const MS_CD=[11,10,9,8,7];
 const msCdMax=lv=>MS_CD[clamp(lv,1,5)-1];
 const HIDE_ALERT=4;
 const poisonDur=lv=>3.5+0.5*lv;
