@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.19';
+const VERSION='v1.0.20';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -197,7 +197,7 @@ const SKILLS={
   firewall:{name:'火墙',desc:'脚下燃起火圈灼烧怪物，等级提升范围更大',rarity:'r',cls:'mage'},
   lightning:{name:'雷电术',desc:'周期性引天雷轰击随机怪物',rarity:'r',cls:'mage'},
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r',cls:'taoist'},
-  skeleton:{name:'召唤术',desc:'召唤骷髅小弟替你作战，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e',cls:'taoist'},
+  skeleton:{name:'召唤神兽',desc:'召唤骷髅小弟替你作战，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e',cls:'taoist'},
   meteor:{name:'流星火雨',desc:'召唤流星火雨，轰击怪物最密集处',rarity:'l',cls:'mage'},
   poison:{name:'施毒术',desc:'周期性毒染附近怪物，毒伤可叠加，中毒者受到的伤害+20%',rarity:'r',cls:'taoist'},
   roar:{name:'狮子吼',desc:'周期性震退并定身周围怪物',rarity:'r',cls:'warrior'},
@@ -436,7 +436,7 @@ const G={
   bladeAngle:0,bladePos:[],face:1,stride:0,gait:0,
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
   banner:'',bannerT:0,scene:0,
-  pendingLevelUps:0,choices:null,rerollLeft:0,cardChest:false,
+  pendingLevelUps:0,choices:null,rerollLeft:0,cardChest:false,firstUpDone:false,
   joy:{active:false,id:-1,ax:0,ay:0,dx:0,dy:0},
   keys:{},hudCd:0,started:false
 };
@@ -1081,6 +1081,22 @@ function rollChoices(avoid,noSkills){
     }
     return picks;
   }
+  if(!G.firstUpDone&&!noSkills&&G.cls==='taoist'){
+    G.firstUpDone=true;
+    const si=cands.findIndex(x=>x.c.kind==='new'&&x.c.skill==='skeleton');
+    if(si>=0){
+      const picks=[cands.splice(si,1)[0].c];
+      while(picks.length<3&&cands.length){
+        let total=0;for(const c of cands)total+=c.w;
+        let r=Math.random()*total,idx=0;
+        for(let i=0;i<cands.length;i++){r-=cands[i].w;if(r<=0){idx=i;break}}
+        picks.push(cands[idx].c);
+        cands.splice(idx,1);
+      }
+      console.info('done, 道士首升必出召唤神兽, level: '+G.level+', 卡数: '+picks.length);
+      return picks;
+    }
+  }
   const nonCurse=cands.filter(c=>c.c.kind!=='curse');
   if(nonCurse.length&&nonCurse.length<3){
     console.info('done, 卡池尾声剩卡全给, 剩余: '+nonCurse.length+', level: '+G.level);
@@ -1146,7 +1162,7 @@ function openCards(fromChest){
   G.state='levelup';
   G.rerollLeft=3;
   G.choices=cs;
-  $('cardTitle').textContent=G.cardChest?'📦 宝箱 — 抽一张宝物卡（不含技能）':`升级了！Lv.${G.level} — 抽一张宝物卡`;
+  $('cardTitle').textContent=G.cardChest?'📦 宝箱 — 抽一张宝物卡':`升级了！Lv.${G.level} — 抽一张宝物卡`;
   renderChoices();
   $('cards').classList.remove('hidden');
   sfx('level');
@@ -1205,7 +1221,7 @@ function resetGame(){
   G.face=1;G.stride=0;G.gait=0;
   G.bladeAngle=0;G.bladePos.length=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
-  G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.cardChest=false;G.resumeT=0;
+  G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.cardChest=false;G.firstUpDone=false;G.resumeT=0;
   G.scene=0;
   $('sceneTxt').textContent=SCENES[0].name;
   refreshBuildBar();
@@ -3242,11 +3258,11 @@ const PLAYER_BASE={
     '..oDd....dDo....',
     '..obb....bbo....',
     '.bBBb....bBBb...']},
-  mage:{pal:{o:'#1a1a24',h:'#3a5a9a',H:'#5a7abe',k:'#d9c26a',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#5a6a8a',C:'#46536e',L:'#7585a5',u:'#2e3448',U:'#d9c26a',d:'#3a3448',D:'#2a2636',b:'#4a4258',B:'#332e40'},rows:[
-    '.......oo.......',
-    '......oHho......',
-    '.....ohkkho.....',
-    '...ohhhhhhho....',
+  mage:{pal:{o:'#1a1a24',h:'#2a2a3a',H:'#4a4a5e',k:'#7db8ff',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#5a6a8a',C:'#46536e',L:'#7585a5',u:'#2e3448',U:'#d9c26a',d:'#3a3448',D:'#2a2636',b:'#4a4258',B:'#332e40'},rows:[
+    '.....oooo.......',
+    '....ohhhho......',
+    '....ohkkho......',
+    '....ohhhho......',
     '....osseSo......',
     '.....osso.......',
     '...ocSScco......',
@@ -3318,6 +3334,14 @@ const PLAYER_ARMOR={
       '..oaammaaao.....',
       '..oAaaaaAso.....',
       '....oAAAo.......',
+      '....omjmo.......']},
+    {y:6,pal:{a:'#3a3a44',A:'#26262e',l:'#5a5a66',m:'#c0392b',j:'#ff6a4a'},rows:[
+      '..oaalllaao.....',
+      '..oaaaaaaao.....',
+      '..ojalmlajo.....',
+      '..oaammaaao.....',
+      '..oAaaaaAso.....',
+      '....oAAAo.......',
       '....omjmo.......']}],
   mage:[null,
     {y:6,pal:{a:'#5a4a8a',A:'#4a3a6a',l:'#8a7ab8',m:'#9a8ac0'},rows:[
@@ -3331,7 +3355,7 @@ const PLAYER_ARMOR={
       '..oaaaaaaao.....',
       '..oaAaaaAao.....',
       '..ommmmmmmo.....']},
-    {y:6,pal:{a:'#4a7ab8',A:'#3a5a8a',l:'#7da8e0',m:'#e8e0c8'},rows:[
+    {y:6,pal:{a:'#a03040',A:'#7a2030',l:'#c85060',m:'#ffd166'},rows:[
       '...oalllao......',
       '...oaaaaaao.....',
       '...oalamAao.....',
@@ -3343,6 +3367,17 @@ const PLAYER_ARMOR={
       '..oaAaaaAao.....',
       '..omlmmlmmo.....']},
     {y:6,pal:{a:'#a07ae0',A:'#7a5ab8',l:'#c8a8ff',m:'#ffd166',j:'#ff8c42'},rows:[
+      '..oaalllaao.....',
+      '..oaaaaaaao.....',
+      '..ojalmlajo.....',
+      '...oaammaao.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....omjmo.......',
+      '..oaaaaaaao.....',
+      '..oammmmmao.....',
+      '..omlmmlmmo.....']},
+    {y:6,pal:{a:'#4a7ab8',A:'#3a5a8a',l:'#a8d0f0',m:'#e8f4ff',j:'#7db8ff'},rows:[
       '..oaalllaao.....',
       '..oaaaaaaao.....',
       '..ojalmlajo.....',
@@ -3365,6 +3400,17 @@ const PLAYER_ARMOR={
       '..oaaaaaaao.....',
       '..oaAaaaAao.....',
       '..ommmmmmmo.....']},
+    {y:6,pal:{a:'#e8f0e0',A:'#c0d0c0',l:'#f8fcf8',m:'#4a9a6a',Y:'#4a9a6a'},rows:[
+      '...oalllao......',
+      '...oaaYYaao.....',
+      '...oaYeeYao.....',
+      '...oaaeeaAo.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......',
+      '..oaaaaaaao.....',
+      '..oaAaaaAao.....',
+      '..omlmmlmmo.....']},
     {y:6,pal:{a:'#4a9a6a',A:'#3a7a5a',l:'#7dc090',m:'#e8f0e0'},rows:[
       '...oalllao......',
       '...oaaYYaao.....',
@@ -3386,11 +3432,22 @@ const PLAYER_ARMOR={
       '....omjmo.......',
       '..oaaaaaaao.....',
       '..oammmmmao.....',
+      '..omlmmlmmo.....']},
+    {y:6,pal:{a:'#f0e8d0',A:'#c8c0a8',l:'#fff8e8',m:'#d4a017',j:'#ffd166',Y:'#4a9a6a'},rows:[
+      '..oaalllaao.....',
+      '...oaaYYaao.....',
+      '...oaYeeYao.....',
+      '...oaaeeaAo.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....omjmo.......',
+      '..oaaaaaaao.....',
+      '..oammmmmao.....',
       '..omlmmlmmo.....']}]
 };
 const PLAYER_SLOT6={
   warrior:[null,
-    {y:0,pal:{v:'#b0b8c0',V:'#dde4ec'},rows:[
+    {y:0,pal:{v:'#e8e0c8',V:'#fff8e8'},rows:[
       '.....oooo.......',
       '....ovvvvo......',
       '....ovVvvo......',
@@ -3403,6 +3460,11 @@ const PLAYER_SLOT6={
     {y:0,pal:{v:'#f0d890',V:'#fff4c8',r:'#c0392b'},rows:[
       '......rr........',
       '...rovVVvor.....',
+      '....ovvvvo......',
+      '....ovvvvo......']},
+    {y:0,pal:{v:'#3a3a44',V:'#5a5a66',r:'#c0392b'},rows:[
+      '.....rrrr.......',
+      '..rovVVVVvor....',
       '....ovvvvo......',
       '....ovvvvo......']}],
   mage:[null,
@@ -3417,7 +3479,7 @@ const PLAYER_SLOT6={
       'ppq.............',
       'pq..............',
       'q...............']},
-    {y:6,pal:{p:'#4a6ab8',q:'#32488a',n:'#e8e0c8'},rows:[
+    {y:6,pal:{p:'#a03040',q:'#7a2030',n:'#ffd166'},rows:[
       '..np............',
       '.npp............',
       '.npq............',
@@ -3429,6 +3491,17 @@ const PLAYER_SLOT6={
       'nq..............',
       'n...............']},
     {y:6,pal:{p:'#a05ad0',q:'#7a3aa8',n:'#ffd166'},rows:[
+      '..np............',
+      '.npp............',
+      '.nppq...........',
+      '.nppq...........',
+      '.nppq...........',
+      '.nppq...........',
+      '.nppq...........',
+      'nppq............',
+      'npq.............',
+      'nq..............']},
+    {y:6,pal:{p:'#e8f0e0',q:'#a8c8b0',n:'#8fd6a0'},rows:[
       '..np............',
       '.npp............',
       '.nppq...........',
@@ -3454,20 +3527,25 @@ const PLAYER_SLOT6={
       '.yf.............',
       '.fi.............',
       '.fi.............',
+      '.yf.............']},
+    {y:7,pal:{f:'#fff8d0',i:'#c0392b',y:'#ffd166'},rows:[
+      '.yf.............',
+      '.fi.............',
+      '.fi.............',
       '.yf.............']}]
 };
 const PLAYER_WEAPON={
   warrior:[null,
     {y:2,pal:{x:'#c8d4e0',X:'#eef4fa',w:'#6a4a2a',g:'#c9a24a'},rows:[
-      '.............xx.',
-      '............xXx.',
-      '...........xXx..',
-      '...........xXx..',
-      '..........xXx...',
-      '..........xXx...',
-      '.........gggg...',
+      '..........xxx...',
+      '.........xXXx...',
+      '.........xXXx...',
+      '..........xx....',
+      '...........w....',
       '..........w.....',
-      '..........w.....']},
+      '..........w.....',
+      '.........w......',
+      '.........w......']},
     {y:2,pal:{x:'#d8e0e8',X:'#f4f8fc',w:'#8a6d3b',g:'#d9a441'},rows:[
       '............xxx.',
       '...........xXXx.',
@@ -3487,6 +3565,16 @@ const PLAYER_WEAPON={
       '..........w.....',
       '..........w.....',
       '.........w......',
+      '.........w......']},
+    {y:2,pal:{x:'#2e2e36',X:'#4a4a55',w:'#8a6d3b',g:'#d4a017'},rows:[
+      '..........gggg..',
+      '.........gXXXx..',
+      '.........gXXXx..',
+      '.........gXXXx..',
+      '.........gXXXx..',
+      '..........gXx...',
+      '.........gggg...',
+      '..........w.....',
       '.........w......']}],
   mage:[null,
     {y:2,pal:{r:'#c0392b',Q:'#ff4d6a',w:'#8a6d3b'},rows:[
@@ -3512,7 +3600,17 @@ const PLAYER_WEAPON={
     {y:2,pal:{r:'#b48cff',Q:'#e0d0ff',w:'#8a6d3b',g:'#d4a017'},rows:[
       '............rr..',
       '...........rQQr.',
-      '............gg..',
+      '..........g.gg..',
+      '............w...',
+      '...........w....',
+      '...........w....',
+      '..........w.....',
+      '..........w.....',
+      '.........w......']},
+    {y:2,pal:{r:'#7db8ff',Q:'#e8f4ff',w:'#e8e0c8',g:'#d4a017'},rows:[
+      '............rr..',
+      '...........rQQr.',
+      '..........g.gg..',
       '............w...',
       '...........w....',
       '...........w....',
@@ -3549,6 +3647,16 @@ const PLAYER_WEAPON={
       '.........FxFxF..',
       '..........FFF...',
       '...........w....',
+      '..........w.....']},
+    {y:2,pal:{x:'#a0e0b0',X:'#e0f8e8',w:'#8a6d3b',g:'#ffd166'},rows:[
+      '.............xx.',
+      '............xXx.',
+      '...........xXx..',
+      '...........xXx..',
+      '..........xXx...',
+      '..........xXx...',
+      '.........gggg...',
+      '..........w.....',
       '..........w.....']}]
 };
 const PLAYER_JEW={
