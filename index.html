@@ -178,7 +178,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.8';
+const VERSION='v1.0.9';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -385,7 +385,7 @@ const effects=mkPool(72,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:
 const items=mkPool(16,()=>({x:0,y:0,kind:'',guar:false,born:0}));
 const pets=[];
 const G={
-  state:'menu',cls:'warrior',t:0,kills:0,bossKills:0,score:0,
+  state:'menu',cls:'',t:0,kills:0,bossKills:0,score:0,
   px:0,py:0,hp:100,maxHp:100,level:1,xp:0,xpNext:5,
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
   paraT:0,grayT:0,hideT:0,mshield:0,msRegenDelay:0,msMaxPrev:0,
@@ -1090,6 +1090,8 @@ function renderClsRow(){
     d.addEventListener('click',()=>selectCls(id));
     row.appendChild(d);
   }
+  $('startBtn').disabled=!G.cls;
+  $('startBtn').textContent=G.cls?'⚔ 开始割草':'请先选择职业';
 }
 function startGame(){
   const n=$('nameInput').value.trim().slice(0,12);
@@ -3502,7 +3504,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(G.state==='menu'&&['1','2','3'].includes(key)){selectCls(Object.keys(CLASSES)[Number(key)-1]);return}
-  if(key==='enter'&&G.state==='menu'){freshStart();return}
+  if(key==='enter'&&G.state==='menu'){if(G.cls)freshStart();return}
   G.keys[key]=true;
 });
 window.addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
@@ -3555,9 +3557,9 @@ window.addEventListener('pointerdown',()=>{if(AU.ctx&&AU.ctx.state==='suspended'
 window.addEventListener('keydown',()=>{if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume()});
 if((location.protocol==='http:'||location.protocol==='https:')&&/[?&]go=1(&|$)/.test(location.search)){
   const cm=/[?&]cls=(warrior|mage|taoist)(&|$)/.exec(location.search);
-  if(cm)G.cls=cm[1];
   history.replaceState(null,'',location.pathname);
-  startGame();
+  if(cm){G.cls=cm[1];startGame()}
+  else console.info('skip, go=1 无职业参数（旧版开局链）, 回主菜单选职业');
 }
 </script>
 </body>
