@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.21';
+const VERSION='v1.0.22';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -3244,16 +3244,16 @@ function pglow(x,y,r,rgb,a){
 }
 const PLAYER_BASE={
   warrior:{pal:{o:'#241a12',h:'#3a2a1a',H:'#5c4426',k:'#b03a2e',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#8a5a3a',C:'#66412a',L:'#aa7a4e',u:'#3c2a18',U:'#d9a441',d:'#4e3a26',D:'#382a1a',b:'#6f4e2c',B:'#45301c'},rows:[
-    '.....oooo.......',
-    '....ohhhho......',
-    '....oHhhho......',
+    '.....ohho.......',
     '....okkkko......',
     '....osseSo......',
     '.....osso.......',
+    '......ss........',
+    '....occccco.....',
     '...ocSScco......',
-    '...oLccccso.....',
+    '...oLcsScso.....',
     '...oLccCcso.....',
-    '...occCccso.....',
+    '...occCccko.....',
     '...oCcccCSo.....',
     '....oCCCo.......',
     '....ouUuo.......',
@@ -3269,12 +3269,12 @@ const PLAYER_BASE={
     '..obb....bbo....',
     '.bBBb....bBBb...']},
   mage:{pal:{o:'#1a1a24',h:'#2a2a3a',H:'#4a4a5e',k:'#7db8ff',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#5a6a8a',C:'#46536e',L:'#7585a5',u:'#2e3448',U:'#d9c26a',d:'#3a3448',D:'#2a2636',b:'#4a4258',B:'#332e40'},rows:[
-    '.....oooo.......',
-    '....ohhhho......',
+    '.....ohho.......',
     '....ohkkho......',
-    '....ohhhho......',
     '....osseSo......',
     '.....osso.......',
+    '......ss........',
+    '....occccco.....',
     '...ocSScco......',
     '...oLccccco.....',
     '...oLccCccco....',
@@ -3295,13 +3295,13 @@ const PLAYER_BASE={
     '.bBBb....bBBb...']},
   taoist:{pal:{o:'#181f18',h:'#2e2a34',H:'#4a4452',k:'#d4a017',Y:'#f2f0e8',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#6a7a5a',C:'#55624a',L:'#8a9a72',u:'#3a4030',U:'#d4a017',d:'#4a4a3a',D:'#36362a',b:'#5a5240',B:'#3e382c'},rows:[
     '.....oUUo.......',
-    '....oUUUUo......',
-    '....ohhhho......',
-    '....ohhhho......',
+    '....ohUUho......',
     '....osseSo......',
     '.....osso.......',
-    '...ocSScco......',
-    '...oLcYYcco.....',
+    '......ss........',
+    '....occccco.....',
+    '...ocYYcco......',
+    '...oLcYccco.....',
     '...oLYeeYcco....',
     '...occeecCCo....',
     '...oCcccCso.....',
