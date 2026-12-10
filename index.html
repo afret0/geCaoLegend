@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.30';
+const VERSION='v1.0.31';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -1240,7 +1240,7 @@ function rollChoices(avoid,skillCap){
     if(s.cls!==G.cls)continue;
     if(s.chapter&&G.t<CHAPTER_AT)continue;
     if(lv===0)cands.push({w:RARITY[s.rarity].w*(s.rarity==='l'&&G.t<EARLY_LEGEND_T?EARLY_LEGEND_MUL:1),c:{kind:'new',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${s.desc}`,rarity:s.rarity}});
-    else if(lv<MAX_SKILL_LV)cands.push({w:80-15*(lv-1),c:{kind:'up',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${skillUpSub(id,lv)}`,rarity:s.rarity}});
+    else if(lv<MAX_SKILL_LV)cands.push({w:(80-15*(lv-1))*RARITY[s.rarity].w/100,c:{kind:'up',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${skillUpSub(id,lv)}`,rarity:s.rarity}});
   }
   const gearLines=clsGear();
   for(const g in gearLines){
