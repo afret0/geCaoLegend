@@ -42,7 +42,7 @@ while(G.t<180){ if(G.state==='play')update(0.05); else if(G.state==='levelup')pi
 - 回归基准（全技能 Lv3、180s、随机选卡）：约 270~290 杀、Lv10~12（多数 11，2026-12-10 经验缓飘 13px/s 后；缓飘前 Lv6~10）、2 BOSS、屏外击杀必须为 0（2026-12-10 移除金创药卡后复测 5 次 278~287 杀；等级波动来自经验 orb 拾取运气，单次 Lv6 不算回归）（劫持 `killEnemy` 校验 `Math.abs(e.x-G.px)<=W/2+e.r`）。基准条件缺一不可：开局 `for(const id in SKILLS)G.skills[id]=3;syncPets()`、选卡用随机下标；裸 `startGame()+pickCard(0)` 实测 ~257 杀/Lv11，不落入区间，是条件不同不是回归。2026-12-10 掉率放宽+聚灵珠后复测 289 杀/Lv9 仍在区间；站桩模拟吃不到远处统领/BOSS 掉的聚灵珠，pearl 收益要靠真实走位，模拟数据不代表玩家实际体验。2026-12-10 经验缓飘（26→13）后复测 10 次 278~290 杀（一次 308 离群）/多数 Lv11/2 BOSS/屏外 0，站桩等级上移是缓飘送达的预期效果非回归。2026-12-10 选卡冻结后复测 5 次 282~288 杀/Lv10~12/2 BOSS/屏外 0（冻结不进 update，模拟脚本必须处理 resume 态否则 break）。2026-12-10 火墙改火径后复测：站桩 280 杀/Lv11、走位（1.2s 一边的方形绕圈）290 杀/Lv11，均 2 BOSS/屏外 0，基准区间不变；走位模拟在 update 前轮换 G.keys 方向键即可。
 - 单次 evaluate 内同步跑完模拟；rAF 循环在两次 evaluate 之间会继续跑，站桩玩家会死，跨调用的断言不可靠。
 - 截图定格：直接 `G.state='pause'`（不调 setPause，避免弹暂停覆盖层）；若从 levelup 状态定格，`#cards` 选卡 DOM 会残留盖住画面，截图前先隐藏它。
-- 改 `MONPIX` 像素造型后两步自检：① 行宽校验——所有 rows/legs 行必须与 `rows[0]` 等宽（`bakeSprite` 按首行宽渲染，超长行被静默截断不报错），用 node eval 出 MONPIX 逐行比 length；② 在 page.evaluate 里把 MONPIX 逐只 `bakeSprite` 放大画到覆盖 canvas 截图对照。2026-12-10 已全 21 只对照传奇原貌审查：仅赤月恶魔/Boss（重画为触手巨魔）、双头金刚（双头肌肉猿）、邪恶钳虫（长条蜈蚣双钳）原为螃蟹样，其余 17 只符合原貌不要动。
+- 改 `MONPIX` 像素造型后两步自检：① 行宽校验——所有 rows/legs 行必须与 `rows[0]` 等宽（`bakeSprite` 按首行宽渲染，超长行被静默截断不报错），用 node eval 出 MONPIX 逐行比 length；② 在 page.evaluate 里把 MONPIX 逐只 `bakeSprite` 放大画到覆盖 canvas 截图对照。2026-12-10 已全 21 只对照传奇原貌审查：仅赤月恶魔/Boss（重画为心脏状肉瘤+巨口獠牙+触手根，贴近传奇「外形如心脏、一滩烂肉」原貌）、双头金刚（双头肌肉猿）、邪恶钳虫（长条蜈蚣双钳）原为螃蟹样，其余 17 只符合原貌不要动。
 - 测试后 `localStorage.removeItem('gcl_board_v1'); localStorage.removeItem('gcl_name')` 清成绩，再关页面。
 
 ## 发布与提交（每次任务完成后自动 发布→commit→push，用户 2026-12-10 授权的常设约定）
