@@ -123,7 +123,7 @@ tr.me td{color:var(--rl);font-weight:bold}
 <div id="menu" class="overlay">
   <div class="panel">
     <h1>割草传说</h1>
-    <div class="sub">玛法大陆 · 肉鸽生存 · 活过 45 分钟即通关</div>
+    <div class="sub">玛法大陆 · 肉鸽生存</div>
     <input id="nameInput" type="text" maxlength="12" placeholder="侠客名号">
     <div id="clsRow"></div>
     <div id="bestLine" class="hint"></div>
@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.18';
+const VERSION='v1.0.19';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -189,6 +189,7 @@ const poisonDur=lv=>3.5+0.5*lv;
 const meteorCount=lv=>1+(lv>=3)+(lv>=5);
 const meteorR=lv=>100+20*Math.floor(lv/2);
 const meteorDmg=lv=>[0,24,32,20,24,20][lv];
+const EARLY_LEGEND_T=300,EARLY_LEGEND_MUL=0.2;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
 const SKILLS={
   fireball:{name:'火球术',desc:'自动向最近的怪物发射火球',rarity:'c',cls:'mage'},
@@ -219,6 +220,8 @@ const PETS_LINE=[
   {kind:'moon',name:'月灵',dmg:26,size:1.33,aura:'200,210,255',fx:'#cfd6ff'},
   {kind:'dragon',name:'青龙',dmg:30,size:1.61,aura:'110,230,220',fx:'#8fe8d8'}
 ];
+const PET_CARD_MAX=3;
+const PET_BY_KIND={};for(const kd of PETS_LINE)PET_BY_KIND[kd.kind]=kd;
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
   blade:(a,b)=>`环绕飞刀 ${1+a}→${1+b} 把`,
@@ -429,11 +432,11 @@ const G={
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
   paraT:0,grayT:0,hideT:0,hideAlert:0,mshield:0,msRegenDelay:0,msMaxPrev:0,
   skills:{},gear:{weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0},cd:{},curse:0,cult:0,
-  hex:{atk:0,hp:0,spd:0,pick:0,cdr:0,def:0},chBossCount:0,
+  hex:{atk:0,hp:0,spd:0,pick:0,cdr:0,def:0},chBossCount:0,petCards:{skeleton:0,tiger:0,qilin:0,moon:0,dragon:0},
   bladeAngle:0,bladePos:[],face:1,stride:0,gait:0,
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
   banner:'',bannerT:0,scene:0,
-  pendingLevelUps:0,choices:null,rerollLeft:0,
+  pendingLevelUps:0,choices:null,rerollLeft:0,cardChest:false,
   joy:{active:false,id:-1,ax:0,ay:0,dx:0,dy:0},
   keys:{},hudCd:0,started:false
 };
@@ -971,21 +974,24 @@ function castSkill(id){
 }
 function syncPets(){
   const lv=G.skills.skeleton||0;
-  for(let i=0;i<pets.length&&i<lv;i++)pets[i].kind=PETS_LINE[i].kind;
-  while(pets.length<lv){
-    const kd=PETS_LINE[pets.length];
+  const want=[];
+  for(let i=0;i<lv&&i<PETS_LINE.length;i++)want.push(PETS_LINE[i].kind);
+  for(const kd of PETS_LINE)for(let n=0;n<G.petCards[kd.kind];n++)want.push(kd.kind);
+  for(let i=0;i<pets.length&&i<want.length;i++)pets[i].kind=want[i];
+  while(pets.length<want.length){
+    const kd=PET_BY_KIND[want[pets.length]];
     const p={kind:kd.kind,x:G.px+rand(-30,30),y:G.py+rand(-30,30),cd:0,ph:Math.random()*TAU,face:1,lunge:0,born:0.35,stride:0,gaitAmp:0};
     pets.push(p);
     spawnEffect(p.x,p.y,0,26,0.4,'ring',kd.fx);
     spawnEffect(p.x,p.y,0,18,0.3,'flash','#ffe9c4');
     spawnParts(p.x,p.y,kd.fx,8);
   }
-  while(pets.length>lv)pets.pop();
+  while(pets.length>want.length)pets.pop();
 }
 function updatePets(dt){
-  const lv=G.skills.skeleton||0;if(!lv)return;
+  if(!pets.length)return;
   for(let pi=0;pi<pets.length;pi++){
-    const p=pets[pi],kd=PETS_LINE[pi];
+    const p=pets[pi],kd=PET_BY_KIND[p.kind];
     const dmg=kd.dmg*dmgMul()*summonMul();
     p.cd-=dt;
     p.lunge=Math.max(0,p.lunge-dt);
@@ -993,7 +999,7 @@ function updatePets(dt){
     const tgt=nearestEnemy(p.x,p.y,420);
     let tx,ty;
     if(tgt){tx=tgt.x;ty=tgt.y}
-    else{const ia=pi*TAU/pets.length;tx=G.px+Math.cos(ia)*36;ty=G.py+Math.sin(ia)*36}
+    else{const ia=pi*TAU/pets.length,ir=Math.max(36,30*pets.length/TAU);tx=G.px+Math.cos(ia)*ir;ty=G.py+Math.sin(ia)*ir}
     const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
     const stop=tgt?tgt.r+10:2;
     const moving=d>stop;
@@ -1034,14 +1040,14 @@ function gainXp(v){
   }
   if(G.pendingLevelUps>0&&G.state==='play')openCards();
 }
-function choiceKey(c){return c.kind+':'+(c.skill||c.gear||c.hex||'')}
-function rollChoices(avoid){
+function choiceKey(c){return c.kind+':'+(c.skill||c.gear||c.hex||c.pet||'')}
+function rollChoices(avoid,noSkills){
   const cands=[];
-  for(const id in SKILLS){
+  if(!noSkills)for(const id in SKILLS){
     const lv=G.skills[id]||0,s=SKILLS[id];
     if(s.cls!==G.cls)continue;
     if(s.chapter&&G.t<CHAPTER_AT)continue;
-    if(lv===0)cands.push({w:RARITY[s.rarity].w,c:{kind:'new',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${s.desc}`,rarity:s.rarity}});
+    if(lv===0)cands.push({w:RARITY[s.rarity].w*(s.rarity==='l'&&G.t<EARLY_LEGEND_T?EARLY_LEGEND_MUL:1),c:{kind:'new',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${s.desc}`,rarity:s.rarity}});
     else if(lv<MAX_SKILL_LV)cands.push({w:80-15*(lv-1),c:{kind:'up',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${skillUpSub(id,lv)}`,rarity:s.rarity}});
   }
   const gearLines=clsGear();
@@ -1054,7 +1060,14 @@ function rollChoices(avoid){
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:'全部伤害 +25% · 受到伤害 +20%（最多 3 层）',rarity:'e'}});
   cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:'装备进阶 · 全部伤害 +2%',rarity:'l'}});
-  for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:'海克斯 · '+h.name,sub:`${h.sub} · 第 ${G.hex[h.key]+1}/${HEX_MAX} 层`,rarity:'e'}});
+  for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:h.name,sub:`${h.sub} · 第 ${G.hex[h.key]+1}/${HEX_MAX} 层`,rarity:'e'}});
+  if(G.cls==='taoist'){
+    const lv=G.skills.skeleton||0;
+    for(let i=0;i<lv&&i<PETS_LINE.length;i++){
+      const kd=PETS_LINE[i];
+      if(G.petCards[kd.kind]<PET_CARD_MAX)cands.push({w:25,c:{kind:'pet',pet:kd.kind,title:`召兽 · ${kd.name}`,sub:`召唤兽 +1 只${kd.name} · 第 ${G.petCards[kd.kind]+1}/${PET_CARD_MAX} 层`,rarity:'l'}});
+    }
+  }
   let pool=cands;
   if(avoid&&avoid.length){
     const keys=new Set(avoid.map(choiceKey));
@@ -1092,7 +1105,7 @@ function renderChoices(redraw){
     col.className='cardCol';
     const d=document.createElement('div');
     d.className='card '+c.rarity;
-    const kindTxt=c.kind==='new'?'新技能':c.kind==='up'?'技能升级':c.kind==='gear'||c.kind==='cult'?'装备进阶':c.kind==='hex'?'海克斯':c.kind==='curse'?'诅咒':'回复';
+    const kindTxt=c.kind==='new'?'新技能':c.kind==='up'?'技能升级':c.kind==='gear'||c.kind==='cult'?'装备进阶':c.kind==='hex'?'属性':c.kind==='pet'?'召兽':c.kind==='curse'?'诅咒':'回复';
     d.innerHTML=`<div class="kind">${kindTxt} · 按 ${i+1}</div><div class="title ${c.rarity}">${c.rarity==='l'?'★ 传说 ★ ':''}${esc(c.title)}</div><div class="sub2">${esc(c.sub)}</div>`;
     d.addEventListener('click',()=>pickCard(i));
     const b=document.createElement('button');
@@ -1111,8 +1124,9 @@ function updateRerollBtns(){
   }
   $('cardHint').innerHTML=used?'点击卡牌或按 1 / 2 / 3 · 刷新已用完':`点击卡牌或按 1 / 2 / 3 · <span style="color:var(--gold)">免费刷新剩 ${G.rerollLeft} 次（三张共用）</span>`;
 }
-function openCards(){
-  const cs=rollChoices();
+function openCards(fromChest){
+  G.cardChest=!!fromChest;
+  const cs=rollChoices(null,G.cardChest);
   if(!cs.length){
     console.info('skip, 卡池已抽满跳过选卡, level: '+G.level+', 剩余连升: '+G.pendingLevelUps);
     G.pendingLevelUps=0;G.choices=null;
@@ -1132,14 +1146,14 @@ function openCards(){
   G.state='levelup';
   G.rerollLeft=3;
   G.choices=cs;
-  $('cardTitle').textContent=`升级了！Lv.${G.level} — 抽一张宝物卡`;
+  $('cardTitle').textContent=G.cardChest?'📦 宝箱 — 抽一张宝物卡（不含技能）':`升级了！Lv.${G.level} — 抽一张宝物卡`;
   renderChoices();
   $('cards').classList.remove('hidden');
   sfx('level');
 }
 function rerollCard(i){
   if(G.state!=='levelup'||!G.choices||!G.choices[i]||G.rerollLeft<=0)return;
-  const next=rollChoices(G.choices);
+  const next=rollChoices(G.choices,G.cardChest);
   if(!next.length){
     console.info('skip, 单卡刷新无候选, 保留原卡不扣次数, 位置: '+i+', 剩余: '+G.rerollLeft);
     $('cardHint').innerHTML='点击卡牌或按 1 / 2 / 3 · <span style="color:var(--gold)">卡池无其它候选 · 未消耗刷新</span>';
@@ -1164,6 +1178,7 @@ function applyCard(c){
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
   else if(c.kind==='cult')G.cult++;
   else if(c.kind==='hex'){G.hex[c.hex]++;if(c.hex==='hp'){G.maxHp+=40;G.hp+=40}}
+  else if(c.kind==='pet'){G.petCards[c.pet]++;syncPets()}
   if(c.skill==='skeleton')syncPets();
   refreshBuildBar();
 }
@@ -1186,11 +1201,11 @@ function resetGame(){
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
   G.paraT=0;G.grayT=0;G.hideT=0;G.hideAlert=0;G.mshield=0;G.msRegenDelay=0;G.msMaxPrev=0;
   G.skills={};G.skills[cls.startSkill]=1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
-  G.hex={atk:0,hp:0,spd:0,pick:0,cdr:0,def:0};G.chBossCount=0;
+  G.hex={atk:0,hp:0,spd:0,pick:0,cdr:0,def:0};G.chBossCount=0;G.petCards={skeleton:0,tiger:0,qilin:0,moon:0,dragon:0};
   G.face=1;G.stride=0;G.gait=0;
   G.bladeAngle=0;G.bladePos.length=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
-  G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.resumeT=0;
+  G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.cardChest=false;G.resumeT=0;
   G.scene=0;
   $('sceneTxt').textContent=SCENES[0].name;
   refreshBuildBar();
@@ -1262,7 +1277,7 @@ function startGame(){
   $('pauseOv').classList.add('hidden');
   $('cards').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  banner(`${CUR_CLASS().icon} ${CUR_CLASS().name} · 比奇省 · 活过 45 分钟即通关`);
+  banner(`${CUR_CLASS().icon} ${CUR_CLASS().name} · 比奇省`);
   console.info('recv, 开局, name: '+playerName()+', cls: '+G.cls);
 }
 function freshStart(){
@@ -1310,7 +1325,7 @@ function update(dt){
   if(si!==G.scene){
     G.scene=si;
     $('sceneTxt').textContent=SCENES[si].name;
-    banner(SCENES[si].chapter?'☠ 远征开启 · 蜈蚣洞 — 新技能与海克斯强化进卡池':'🗺 进入 '+SCENES[si].name);
+    banner(SCENES[si].chapter?'☠ 远征开启 · 蜈蚣洞 — 新技能与属性强化进卡池':'🗺 进入 '+SCENES[si].name);
     if(SCENES[si].chapter)console.info('done, 远征章节开启, t: '+Math.floor(G.t));
   }
   if(!G.ramped&&G.t>=ENRAGE_AT){
@@ -1534,7 +1549,7 @@ function update(dt){
         G.pendingLevelUps++;
         spawnText(G.px,G.py-34,'📦 宝箱：宝物卡一张','#e8a33d',14);
         sfx('level');
-        openCards();
+        openCards(true);
         return;
       }else if(o.oil){
         G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.15);
@@ -1649,7 +1664,8 @@ function refreshBuildBar(){
     h+=`<div class="bbCell${lv>0?' on':''}"><span>${line.slot}</span><b>${lv>0?'★'+lv:'—'}</b></div>`;
   }
   if(G.cult>0)h+=`<div class="bbCell on l"><span>热血修炼</span><b>★${G.cult}</b></div>`;
-  for(const hx of HEX)if(G.hex[hx.key]>0)h+=`<div class="bbCell on e"><span>海克斯·${hx.name}</span><b>★${G.hex[hx.key]}</b></div>`;
+  for(const kd of PETS_LINE)if(G.petCards[kd.kind]>0)h+=`<div class="bbCell on l"><span>召兽·${kd.name}</span><b>★${G.petCards[kd.kind]}</b></div>`;
+  for(const hx of HEX)if(G.hex[hx.key]>0)h+=`<div class="bbCell on e"><span>${hx.name}</span><b>★${G.hex[hx.key]}</b></div>`;
   for(const id in SKILLS){
     const lv=G.skills[id]||0;
     if(lv>0)h+=`<div class="bbCell sk on ${SKILLS[id].rarity}"><span>${SKILLS[id].name}</span><b>Lv${lv}</b></div>`;
@@ -1672,7 +1688,9 @@ function renderCharPanel(){
     ['复活戒指',G.revive>0?'💫×'+G.revive:'无'],['职业被动',G.cls==='warrior'?'受伤-20% · 伤害+25%':G.cls==='taoist'?'召唤与毒伤 ×'+summonMul().toFixed(2):'无（输出最高）']
   ];
   const hexOn=HEX.filter(hx=>G.hex[hx.key]>0);
-  if(hexOn.length)rows.push(['海克斯',hexOn.map(hx=>hx.name+'★'+G.hex[hx.key]).join(' · ')]);
+  if(hexOn.length)rows.push(['属性强化',hexOn.map(hx=>hx.name+'★'+G.hex[hx.key]).join(' · ')]);
+  const petOn=PETS_LINE.filter(kd=>G.petCards[kd.kind]>0);
+  if(petOn.length)rows.push(['召兽卡',petOn.map(kd=>kd.name+'★'+G.petCards[kd.kind]).join(' · ')]);
   if(G.skills.magicshield)rows.push(['魔法盾',Math.ceil(G.mshield)+' / '+shieldMax()]);
   if(G.paraT>0)rows.push(['麻痹戒指',Math.ceil(G.paraT)+' 秒']);
   if(G.grayT>0)rows.push(['灰色毒粉',Math.ceil(G.grayT)+' 秒']);
@@ -3863,7 +3881,7 @@ function drawCharPreview(){
     }
   }
   for(let pi=0;pi<pets.length;pi++){
-    const p=pets[pi],kd=PETS_LINE[pi];
+    const p=pets[pi],kd=PET_BY_KIND[p.kind];
     const sc=kd.size*(p.born>0?1-p.born/0.35:1);
     const lg=p.lunge/0.2;
     const amp=p.gaitAmp;
