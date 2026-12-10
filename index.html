@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.32';
+const VERSION='v1.0.33';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -193,7 +193,7 @@ const meteorCount=lv=>1+(lv>=3)+(lv>=5);
 const meteorR=lv=>100+20*Math.floor(lv/2);
 const meteorDmg=lv=>[0,24,32,20,24,20][lv];
 const EARLY_LEGEND_T=300,EARLY_LEGEND_MUL=0.05;
-const CHEST_SECOND_SKILL_MUL=0.3;
+const SECOND_SKILL_MUL=0.3;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
 const SKILLS={
   fireball:{name:'火球术',desc:'自动向最近的怪物发射火球',rarity:'c',cls:'mage'},
@@ -1266,7 +1266,7 @@ function rollChoices(avoid,skillCap){
     const keys=new Set(avoid.map(choiceKey));
     pool=cands.filter(c=>!keys.has(choiceKey(c.c)));
     if(skillCap<1)pool=pool.filter(x=>!isSkillCard(x.c));
-    else if(skillCap===1)pool=pool.map(x=>isSkillCard(x.c)?{w:x.w*CHEST_SECOND_SKILL_MUL,c:x.c}:x);
+    else if(skillCap===1)pool=pool.map(x=>isSkillCard(x.c)?{w:x.w*SECOND_SKILL_MUL,c:x.c}:x);
     const picks=[];
     if(pool.length){
       let total=0;for(const c of pool)total+=c.w;
@@ -1281,12 +1281,13 @@ function rollChoices(avoid,skillCap){
     const si=cands.findIndex(x=>x.c.kind==='new'&&x.c.skill==='skeleton');
     if(si>=0){
       const picks=[cands.splice(si,1)[0].c];
-      while(picks.length<3&&cands.length){
-        let total=0;for(const c of cands)total+=c.w;
+      let rest=skillCap<2?cands.filter(x=>!isSkillCard(x.c)):cands;
+      while(picks.length<3&&rest.length){
+        let total=0;for(const c of rest)total+=c.w;
         let r=Math.random()*total,idx=0;
-        for(let i=0;i<cands.length;i++){r-=cands[i].w;if(r<=0){idx=i;break}}
-        picks.push(cands[idx].c);
-        cands.splice(idx,1);
+        for(let i=0;i<rest.length;i++){r-=rest[i].w;if(r<=0){idx=i;break}}
+        picks.push(rest[idx].c);
+        rest.splice(idx,1);
       }
       console.info('done, 道士首升必出召唤神兽, level: '+G.level+', 卡数: '+picks.length);
       return picks;
@@ -1339,7 +1340,7 @@ function updateRerollBtns(){
 }
 function openCards(fromChest){
   G.cardChest=!!fromChest;
-  const cs=rollChoices(null,G.cardChest?1:Infinity);
+  const cs=rollChoices(null,1);
   if(!cs.length){
     console.info('skip, 卡池已抽满跳过选卡, level: '+G.level+', 剩余连升: '+G.pendingLevelUps);
     G.pendingLevelUps=0;G.choices=null;
@@ -1366,13 +1367,9 @@ function openCards(fromChest){
 }
 function rerollCard(i){
   if(G.state!=='levelup'||!G.choices||!G.choices[i]||G.rerollLeft<=0)return;
-  let cap=Infinity;
-  if(G.cardChest){
-    let s=0;
-    for(let k=0;k<G.choices.length;k++)if(k!==i&&isSkillCard(G.choices[k]))s++;
-    cap=2-s;
-  }
-  const next=rollChoices(G.choices,cap);
+  let s=0;
+  for(let k=0;k<G.choices.length;k++)if(k!==i&&isSkillCard(G.choices[k]))s++;
+  const next=rollChoices(G.choices,2-s);
   if(!next.length){
     console.info('skip, 单卡刷新无候选, 保留原卡不扣次数, 位置: '+i+', 剩余: '+G.rerollLeft);
     $('cardHint').innerHTML='点击卡牌或按 1 / 2 / 3 · <span style="color:var(--gold)">卡池无其它候选 · 未消耗刷新</span>';
