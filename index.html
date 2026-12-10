@@ -123,7 +123,7 @@ tr.me td{color:var(--rl);font-weight:bold}
 <div id="menu" class="overlay">
   <div class="panel">
     <h1>割草传说</h1>
-    <div class="sub">玛法大陆 · 肉鸽生存 · 活过 30 分钟即通关</div>
+    <div class="sub">玛法大陆 · 肉鸽生存 · 活过 45 分钟即通关</div>
     <input id="nameInput" type="text" maxlength="12" placeholder="侠客名号">
     <div id="clsRow"></div>
     <div id="bestLine" class="hint"></div>
@@ -180,8 +180,8 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.15';
-const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
+const VERSION='v1.0.16';
+const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
 const HIDE_ALERT=4;
@@ -190,7 +190,7 @@ const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗'
 const SKILLS={
   fireball:{name:'火球术',desc:'自动向最近的怪物发射火球',rarity:'c',cls:'mage'},
   blade:{name:'半月弯刀',desc:'刀光环绕自身，切割靠近的怪物',rarity:'c',cls:'warrior'},
-  firewall:{name:'火墙',desc:'沿走过的路径留下燃烧火墙',rarity:'r',cls:'mage'},
+  firewall:{name:'火墙',desc:'脚下燃起火圈灼烧怪物，等级提升范围更大',rarity:'r',cls:'mage'},
   lightning:{name:'雷电术',desc:'周期性引天雷轰击随机怪物',rarity:'r',cls:'mage'},
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r',cls:'taoist'},
   skeleton:{name:'召唤术',desc:'召唤骷髅小弟替你作战，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e',cls:'taoist'},
@@ -203,7 +203,10 @@ const SKILLS={
   laser:{name:'疾光电影',desc:'瞬发贯穿雷光，洞穿直线上的敌人',rarity:'r',cls:'mage'},
   pierce:{name:'刺杀剑术',desc:'剑气突刺，贯穿直线上的敌人',rarity:'r',cls:'warrior'},
   magicshield:{name:'魔法盾',desc:'蛋壳护盾吸收伤害，未受击时缓慢回盾',rarity:'e',cls:'mage'},
-  hide:{name:'隐身术',desc:'隐去身形，全屏怪物丢失目标停止追击；显形后怪物警觉4秒，期间无法再隐身',rarity:'e',cls:'taoist'}
+  hide:{name:'隐身术',desc:'隐去身形，全屏怪物丢失目标停止追击；显形后怪物警觉4秒，期间无法再隐身',rarity:'e',cls:'taoist'},
+  sunsword:{name:'逐日剑法',desc:'金色剑气破空，贯穿直线上的敌人（远征解锁）',rarity:'l',cls:'warrior',chapter:true},
+  skyfire:{name:'灭天火',desc:'天火锁定最强之敌，单体毁灭打击（远征解锁）',rarity:'l',cls:'mage',chapter:true},
+  bind:{name:'困魔咒',desc:'法阵困魔，定住阵内怪物（远征解锁）',rarity:'e',cls:'taoist',chapter:true}
 };
 const MAX_SKILL_LV=5;
 const PETS_LINE=[
@@ -216,7 +219,7 @@ const PETS_LINE=[
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
   blade:(a,b)=>`环绕飞刀 ${1+a}→${1+b} 把`,
-  firewall:(a,b)=>`火墙 ${a}→${b} 堵`,
+  firewall:(a,b)=>`火圈半径 ${46+15*a}→${46+15*b} · 每跳 ${6+2*a}→${6+2*b}`,
   lightning:(a,b)=>`落雷 ${a}→${b} 道`,
   talisman:(a,b)=>`火符 ${a}→${b} 张`,
   skeleton:(a,b)=>`召唤 ${a}→${b} 只 · +${PETS_LINE[b-1].name}`,
@@ -229,7 +232,10 @@ const SKILL_LV_TXT={
   laser:(a,b)=>`光束 ${20+6*a}→${20+6*b} · 长度 ${380+30*a}→${380+30*b}`,
   pierce:(a,b)=>`剑气 ${18+5*a}→${18+5*b} · 长度 ${200+20*a}→${200+20*b}`,
   magicshield:(a,b)=>`盾值 ${30+15*a}→${30+15*b} · 回盾 ${10+3*a}→${10+3*b}/秒`,
-  hide:(a,b)=>`隐身 ${(1.5+0.3*a).toFixed(1)}→${(1.5+0.3*b).toFixed(1)} 秒`
+  hide:(a,b)=>`隐身 ${(1.5+0.3*a).toFixed(1)}→${(1.5+0.3*b).toFixed(1)} 秒`,
+  sunsword:(a,b)=>`剑气 ${45+12*a}→${45+12*b} · 长度 ${320+30*a}→${320+30*b}`,
+  skyfire:(a,b)=>`天火 ${70+25*a}→${70+25*b}`,
+  bind:(a,b)=>`困魔 ${(2.5+0.3*a).toFixed(1)}→${(2.5+0.3*b).toFixed(1)} 秒 · 法阵 ${90+10*a}→${90+10*b}`
 };
 const shieldMax=()=>{const lv=G.skills.magicshield||0;return lv?30+15*lv:0};
 function skillUpSub(id,lv){
@@ -283,7 +289,10 @@ const TIERS=[
   {unlockAt:130,hp:170,speed:80,dmg:16,xp:5,radius:17,color:'#6b7f8f',names:['骷髅战士','骷髅战将']},
   {unlockAt:200,hp:300,speed:88,dmg:21,xp:8,radius:19,color:'#8f6b7d',names:['沃玛卫士','沃玛勇士']},
   {unlockAt:290,hp:520,speed:95,dmg:27,xp:12,radius:21,color:'#a05a4a',names:['祖玛卫士','祖玛雕像']},
-  {unlockAt:400,hp:850,speed:105,dmg:34,xp:18,radius:23,color:'#c0392b',names:['赤月恶魔','双头金刚']}
+  {unlockAt:400,hp:850,speed:105,dmg:34,xp:18,radius:23,color:'#c0392b',names:['赤月恶魔','双头金刚']},
+  {unlockAt:1800,hp:1200,speed:110,dmg:40,xp:26,radius:24,color:'#5a8a4a',names:['蜈蚣','黑色恶蛆']},
+  {unlockAt:1950,hp:1600,speed:116,dmg:46,xp:36,radius:25,color:'#8a6b3f',names:['牛魔战士','牛魔法师']},
+  {unlockAt:2250,hp:2100,speed:122,dmg:52,xp:50,radius:26,color:'#a04a6a',names:['魔龙刀兵','魔龙巨蛾']}
 ];
 const BOSSES=[
   {name:'骷髅精灵',color:'#e8e0c8'},
@@ -297,7 +306,15 @@ const SCENES=[
   {name:'骷髅洞',at:130,bg:'#121318',grid:'rgba(150,160,195,0.05)',deco:'165,170,185',kind:'bone'},
   {name:'沃玛寺庙',at:200,bg:'#1a1410',grid:'rgba(212,160,23,0.05)',deco:'200,160,90',kind:'woma'},
   {name:'祖玛寺庙',at:290,bg:'#191210',grid:'rgba(205,127,80,0.055)',deco:'205,135,85',kind:'zuma'},
-  {name:'赤月峡谷',at:400,bg:'#1c0f0d',grid:'rgba(220,80,60,0.06)',deco:'215,85,60',kind:'redmoon'}
+  {name:'赤月峡谷',at:400,bg:'#1c0f0d',grid:'rgba(220,80,60,0.06)',deco:'215,85,60',kind:'redmoon'},
+  {name:'蜈蚣洞',at:1800,bg:'#101710',grid:'rgba(120,190,90,0.05)',deco:'110,170,80',kind:'centipede',chapter:true},
+  {name:'牛魔寺庙',at:1950,bg:'#171208',grid:'rgba(200,150,60,0.055)',deco:'190,140,60',kind:'niumo'},
+  {name:'魔龙血域',at:2250,bg:'#170d14',grid:'rgba(200,80,160,0.06)',deco:'190,70,140',kind:'molong'}
+];
+const CHAPTER_BOSSES=[
+  {name:'触龙神',color:'#7a9a4a'},
+  {name:'牛魔王',color:'#b08d57'},
+  {name:'魔龙教主',color:'#c04a8a'}
 ];
 const CMD_FIRST=100,CMD_EVERY=75;
 const COMMANDERS=[
@@ -315,6 +332,15 @@ const ITEMS={
   para:{name:'麻痹戒指',color:'#ffd166',cls:'warrior'},
   gray:{name:'灰色毒粉',color:'#9fd66f',cls:'taoist'}
 };
+const HEX_MAX=5;
+const HEX=[
+  {key:'atk',name:'强攻',sub:'全部伤害 +4%'},
+  {key:'hp',name:'强身',sub:'气血上限 +40'},
+  {key:'spd',name:'迅捷',sub:'移动速度 +4%'},
+  {key:'pick',name:'聚宝',sub:'拾取范围 +15%'},
+  {key:'cdr',name:'冥想',sub:'技能冷却 -3%'},
+  {key:'def',name:'铁壁',sub:'受到伤害 -3%'}
+];
 const AU={ctx:null,master:null,muted:LS.get('gcl_mute',false),last:{}};
 function audioInit(){
   if(AU.ctx)return;
@@ -400,7 +426,8 @@ const G={
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
   paraT:0,grayT:0,hideT:0,hideAlert:0,mshield:0,msRegenDelay:0,msMaxPrev:0,
   skills:{},gear:{weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0},cd:{},curse:0,cult:0,
-  bladeAngle:0,bladePos:[],fireDx:1,fireDy:0,face:1,stride:0,gait:0,
+  hex:{atk:0,hp:0,spd:0,pick:0,cdr:0,def:0},chBossCount:0,
+  bladeAngle:0,bladePos:[],face:1,stride:0,gait:0,
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
   banner:'',bannerT:0,scene:0,
   pendingLevelUps:0,choices:null,rerollLeft:0,
@@ -408,12 +435,12 @@ const G={
   keys:{},hudCd:0,started:false
 };
 window.__G=G;
-const dmgMul=()=>(1+0.12*G.gear.weapon)*(1+(G.cls==='mage'?0.15*G.gear.slot6:0))*(1+0.25*G.curse)*(1+0.02*G.cult)*(G.cls==='warrior'?1.25:1)*(G.buffT>0?1.3:1);
+const dmgMul=()=>(1+0.12*G.gear.weapon)*(1+(G.cls==='mage'?0.15*G.gear.slot6:0))*(1+0.25*G.curse)*(1+0.02*G.cult)*(1+0.04*G.hex.atk)*(G.cls==='warrior'?1.25:1)*(G.buffT>0?1.3:1);
 const summonMul=()=>G.cls==='taoist'?(1+0.15*G.gear.slot6)*1.2:1;
-const takenMul=()=>(1-0.08*G.gear.armor)*(G.cls==='warrior'?0.8:1)*(1+0.2*G.curse);
-const pickupR=()=>70*(1+0.25*G.gear.bracelet);
-const moveSpeed=()=>175*(1+0.06*G.gear.bracelet)*(1+0.06*G.gear.boots);
-const cdMul=()=>1-0.08*G.gear.ring;
+const takenMul=()=>(1-0.08*G.gear.armor)*(1-0.03*G.hex.def)*(G.cls==='warrior'?0.8:1)*(1+0.2*G.curse);
+const pickupR=()=>70*(1+0.25*G.gear.bracelet)*(1+0.15*G.hex.pick);
+const moveSpeed=()=>175*(1+0.06*G.gear.bracelet)*(1+0.06*G.gear.boots)*(1+0.04*G.hex.spd);
+const cdMul=()=>(1-0.08*G.gear.ring)*(1-0.03*G.hex.cdr);
 const xpNeed=lv=>Math.round(5+(lv-1)*6+Math.pow(lv-1,1.6)*2);
 function banner(txt){G.banner=txt;G.bannerT=3}
 function spawnText(x,y,txt,color,size){
@@ -509,21 +536,25 @@ function spawnEnemy(){
   if(elite)console.info('hit, 精英怪生成, label: '+e.label+', hp: '+e.maxHp+', t: '+Math.floor(t));
 }
 function spawnBoss(){
-  const idx=G.bossCount%BOSSES.length,cycle=Math.floor(G.bossCount/BOSSES.length);
-  const b=BOSSES[idx];
+  const chapter=G.t>=CHAPTER_AT;
+  const list=chapter?CHAPTER_BOSSES:BOSSES;
+  const idx=chapter?G.chBossCount%list.length:G.bossCount%list.length;
+  const cycle=Math.floor(G.bossCount/BOSSES.length);
+  const b=list[idx];
   const e=freeEnemySlot();if(!e)return;
   const a=Math.random()*TAU,d=Math.max(W,H)/2+120;
   const scale=(1+cycle*0.7)*(G.ramped?1.3:1);
   e.alive=true;e.boss=true;e.elite=false;e.cmd=false;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
-  e.maxHp=e.hp=Math.round((350+idx*300+G.t*1.5)*scale);
-  e.speed=58+idx*2.5;
-  e.dmg=Math.round((24+idx*4)*Math.min(1+cycle*0.4,DMG_SCALE_CAP)*(G.ramped?1.1:1));
-  e.xp=0;e.r=34+idx*2;e.color=b.color;e.label=b.name;
+  e.maxHp=e.hp=Math.round(((chapter?900+idx*450:350+idx*300)+G.t*1.5)*scale);
+  e.speed=chapter?62+idx*2.5:58+idx*2.5;
+  e.dmg=Math.round(((chapter?30:24)+idx*4)*Math.min(1+cycle*0.4,DMG_SCALE_CAP)*(G.ramped?1.1:1));
+  e.xp=0;e.r=(chapter?38:34)+idx*2;e.color=b.color;e.label=b.name;
   e.hitCd=0;e.bladeCd=0;e.slowT=0;e.stunT=0;e.paraCd=0;e.poisonT=0;e.poisonStacks=0;e.poisonTick=0;e.poisonDmg=0;e.flash=0;e.ph=Math.random()*TAU;
   G.bossCount++;
+  if(chapter)G.chBossCount++;
   G.nextBossAt=G.t+BOSS_EVERY;
-  banner(cycle>0?`⚔ 第${cycle+1}轮入侵 · ${b.name}`:`⚔ BOSS 来袭：${b.name}`);
+  banner(chapter?`☠ 远征入侵 · ${b.name}`:(cycle>0?`⚔ 第${cycle+1}轮入侵 · ${b.name}`:`⚔ BOSS 来袭：${b.name}`));
   sfx('boss');
   console.info('hit, BOSS 生成, name: '+b.name+', cycle: '+(cycle+1)+', hp: '+e.maxHp);
 }
@@ -693,12 +724,11 @@ function castSkill(id){
       break;
     }
     case 'firewall':{
-      const gap=70-5*lv;
-      for(let i=0;i<lv;i++){
-        const z=alloc(zones);if(!z)break;
+      const z=alloc(zones);
+      if(z){
         z.alive=true;z.kind='fire';
-        z.x=G.px-G.fireDx*gap*i;z.y=G.py-G.fireDy*gap*i;
-        z.r=55+6*lv;z.dur=3+0.4*lv;z.tick=0;z.dmg=[0,8,6,5,5,5][lv]*mul;z.slow=0;
+        z.x=G.px;z.y=G.py;
+        z.r=46+15*lv;z.dur=3+0.4*lv;z.tick=0;z.dmg=(6+2*lv)*mul;z.slow=0;
       }
       G.cd[id]=Math.max(1.4,2.4-0.15*lv);
       break;
@@ -889,6 +919,50 @@ function castSkill(id){
       G.cd[id]=Math.max(6,9-0.5*lv);
       break;
     }
+    case 'sunsword':{
+      const tgt=nearestEnemy(G.px,G.py,420+20*lv);
+      if(!tgt){G.cd[id]=0.15;return}
+      const ang=Math.atan2(tgt.y-G.py,tgt.x-G.px),L=320+30*lv,dmg=(45+12*lv)*mul;
+      spawnEffect(G.px,G.py,ang,L,0.3,'sun','#ffd166');
+      for(const e of enemies){
+        if(!e.alive)continue;
+        const rx=e.x-G.px,ry=e.y-G.py;
+        const tproj=rx*Math.cos(ang)+ry*Math.sin(ang);
+        if(tproj<-e.r||tproj>L+e.r)continue;
+        const perp=Math.abs(-rx*Math.sin(ang)+ry*Math.cos(ang));
+        if(perp<26+e.r)damageEnemy(e,dmg);
+      }
+      sfx('slash');
+      G.shake=Math.min(3,G.shake+0.6);
+      G.cd[id]=Math.max(2.2,3.2-0.15*lv);
+      break;
+    }
+    case 'skyfire':{
+      const list=aliveEnemies();
+      if(!list.length){G.cd[id]=0.2;return}
+      let tgt=list[0];
+      for(const e of list)if(e.hp>tgt.hp)tgt=e;
+      spawnEffect(tgt.x,tgt.y,60+6*lv,tgt.r+18,0.5,'pyre','#ff8c42');
+      spawnEffect(tgt.x,tgt.y,0,tgt.r+26,0.3,'flash','#ffb35c');
+      spawnParts(tgt.x,tgt.y,'#ffa94d',8);
+      damageEnemy(tgt,(70+25*lv)*mul);
+      sfx('meteor');
+      G.shake=Math.min(3,G.shake+0.8);
+      G.cd[id]=Math.max(2.5,4-0.3*lv);
+      break;
+    }
+    case 'bind':{
+      const tgt=nearestEnemy(G.px,G.py,460);
+      if(!tgt){G.cd[id]=0.2;return}
+      const z=alloc(zones);
+      if(!z){G.cd[id]=0.5;return}
+      z.alive=true;z.kind='bind';
+      z.x=tgt.x;z.y=tgt.y;z.r=90+10*lv;z.dur=2.5+0.3*lv;z.tick=0;z.dmg=0;z.slow=0;
+      spawnEffect(z.x,z.y,10,z.r,0.4,'ring','#f2d16b');
+      sfx('shield');
+      G.cd[id]=Math.max(5,8-0.5*lv);
+      break;
+    }
   }
 }
 function syncPets(){
@@ -956,12 +1030,13 @@ function gainXp(v){
   }
   if(G.pendingLevelUps>0&&G.state==='play')openCards();
 }
-function choiceKey(c){return c.kind+':'+(c.skill||c.gear||'')}
+function choiceKey(c){return c.kind+':'+(c.skill||c.gear||c.hex||'')}
 function rollChoices(avoid){
   const cands=[];
   for(const id in SKILLS){
     const lv=G.skills[id]||0,s=SKILLS[id];
     if(s.cls!==G.cls)continue;
+    if(s.chapter&&G.t<CHAPTER_AT)continue;
     if(lv===0)cands.push({w:RARITY[s.rarity].w,c:{kind:'new',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${s.desc}`,rarity:s.rarity}});
     else if(lv<MAX_SKILL_LV)cands.push({w:80-15*(lv-1),c:{kind:'up',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${skillUpSub(id,lv)}`,rarity:s.rarity}});
   }
@@ -975,6 +1050,7 @@ function rollChoices(avoid){
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:'全部伤害 +25% · 受到伤害 +20%（最多 3 层）',rarity:'e'}});
   cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:'装备进阶 · 全部伤害 +2%（可重复）',rarity:'l'}});
+  for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:'海克斯 · '+h.name,sub:`${h.sub} · 第 ${G.hex[h.key]+1}/${HEX_MAX} 层`,rarity:'e'}});
   let pool=cands;
   if(avoid&&avoid.length){
     const keys=new Set(avoid.map(choiceKey));
@@ -1012,7 +1088,7 @@ function renderChoices(redraw){
     col.className='cardCol';
     const d=document.createElement('div');
     d.className='card '+c.rarity;
-    const kindTxt=c.kind==='new'?'新技能':c.kind==='up'?'技能升级':c.kind==='gear'||c.kind==='cult'?'装备进阶':c.kind==='curse'?'诅咒':'回复';
+    const kindTxt=c.kind==='new'?'新技能':c.kind==='up'?'技能升级':c.kind==='gear'||c.kind==='cult'?'装备进阶':c.kind==='hex'?'海克斯':c.kind==='curse'?'诅咒':'回复';
     d.innerHTML=`<div class="kind">${kindTxt} · 按 ${i+1}</div><div class="title ${c.rarity}">${c.rarity==='l'?'★ 传说 ★ ':''}${esc(c.title)}</div><div class="sub2">${esc(c.sub)}</div>`;
     d.addEventListener('click',()=>pickCard(i));
     const b=document.createElement('button');
@@ -1083,6 +1159,7 @@ function applyCard(c){
   else if(c.kind==='heal')G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.3);
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
   else if(c.kind==='cult')G.cult++;
+  else if(c.kind==='hex'){G.hex[c.hex]++;if(c.hex==='hp'){G.maxHp+=40;G.hp+=40}}
   if(c.skill==='skeleton')syncPets();
   refreshBuildBar();
 }
@@ -1105,8 +1182,9 @@ function resetGame(){
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
   G.paraT=0;G.grayT=0;G.hideT=0;G.hideAlert=0;G.mshield=0;G.msRegenDelay=0;G.msMaxPrev=0;
   G.skills={};G.skills[cls.startSkill]=1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
+  G.hex={atk:0,hp:0,spd:0,pick:0,cdr:0,def:0};G.chBossCount=0;
   G.face=1;G.stride=0;G.gait=0;
-  G.bladeAngle=0;G.bladePos.length=0;G.fireDx=1;G.fireDy=0;
+  G.bladeAngle=0;G.bladePos.length=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
   G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.resumeT=0;
   G.scene=0;
@@ -1180,7 +1258,7 @@ function startGame(){
   $('pauseOv').classList.add('hidden');
   $('cards').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  banner(`${CUR_CLASS().icon} ${CUR_CLASS().name} · 比奇省 · 活过 30 分钟即通关`);
+  banner(`${CUR_CLASS().icon} ${CUR_CLASS().name} · 比奇省 · 活过 45 分钟即通关`);
   console.info('recv, 开局, name: '+playerName()+', cls: '+G.cls);
 }
 function freshStart(){
@@ -1228,7 +1306,8 @@ function update(dt){
   if(si!==G.scene){
     G.scene=si;
     $('sceneTxt').textContent=SCENES[si].name;
-    banner('🗺 进入 '+SCENES[si].name);
+    banner(SCENES[si].chapter?'☠ 远征开启 · 蜈蚣洞 — 新技能与海克斯强化进卡池':'🗺 进入 '+SCENES[si].name);
+    if(SCENES[si].chapter)console.info('done, 远征章节开启, t: '+Math.floor(G.t));
   }
   if(!G.ramped&&G.t>=ENRAGE_AT){
     G.ramped=true;
@@ -1257,7 +1336,6 @@ function update(dt){
     const cl=Math.min(ml,1);
     G.px+=mx/ml*moveSpeed()*cl*dt;
     G.py+=my/ml*moveSpeed()*cl*dt;
-    G.fireDx=mx/ml;G.fireDy=my/ml;
     if(Math.abs(mx)>0.05)G.face=mx<0?-1:1;
   }
   G.stride+=dt*(moving?11:3.5);
@@ -1336,6 +1414,20 @@ function update(dt){
     if(!z.alive)continue;
     z.dur-=dt;
     if(z.dur<=0){z.alive=false;continue}
+    if(z.kind==='bind'){
+      z.tick-=dt;
+      if(z.tick<=0){
+        z.tick=0.3;
+        for(const e of enemies){
+          if(!e.alive)continue;
+          if(Math.hypot(e.x-z.x,e.y-z.y)<z.r+e.r){
+            if(e.boss||e.cmd)e.slowT=Math.max(e.slowT,0.35);
+            else e.stunT=Math.max(e.stunT,0.35);
+          }
+        }
+      }
+      continue;
+    }
     if(z.kind==='meteor'&&z.mLeft>0){
       z.mCd-=dt;
       if(z.mCd<=0){
@@ -1553,6 +1645,7 @@ function refreshBuildBar(){
     h+=`<div class="bbCell${lv>0?' on':''}"><span>${line.slot}</span><b>${lv>0?'★'+lv:'—'}</b></div>`;
   }
   if(G.cult>0)h+=`<div class="bbCell on l"><span>热血修炼</span><b>★${G.cult}</b></div>`;
+  for(const hx of HEX)if(G.hex[hx.key]>0)h+=`<div class="bbCell on e"><span>海克斯·${hx.name}</span><b>★${G.hex[hx.key]}</b></div>`;
   for(const id in SKILLS){
     const lv=G.skills[id]||0;
     if(lv>0)h+=`<div class="bbCell sk on ${SKILLS[id].rarity}"><span>${SKILLS[id].name}</span><b>Lv${lv}</b></div>`;
@@ -1574,6 +1667,8 @@ function renderCharPanel(){
     ['拾取范围',Math.round(pickupR())],['热血修炼',G.cult>0?'★'+G.cult+' · 伤害+'+(2*G.cult)+'%':'无'],['恶魔契约',G.curse>0?'☠×'+G.curse:'无'],
     ['复活戒指',G.revive>0?'💫×'+G.revive:'无'],['职业被动',G.cls==='warrior'?'受伤-20% · 伤害+25%':G.cls==='taoist'?'召唤与毒伤 ×'+summonMul().toFixed(2):'无（输出最高）']
   ];
+  const hexOn=HEX.filter(hx=>G.hex[hx.key]>0);
+  if(hexOn.length)rows.push(['海克斯',hexOn.map(hx=>hx.name+'★'+G.hex[hx.key]).join(' · ')]);
   if(G.skills.magicshield)rows.push(['魔法盾',Math.ceil(G.mshield)+' / '+shieldMax()]);
   if(G.paraT>0)rows.push(['麻痹戒指',Math.ceil(G.paraT)+' 秒']);
   if(G.grayT>0)rows.push(['灰色毒粉',Math.ceil(G.grayT)+' 秒']);
@@ -1627,6 +1722,27 @@ function drawSceneDeco(sc,x,y,h){
     ctx.beginPath();ctx.moveTo(x-5,y-12);ctx.lineTo(x,y-17);ctx.lineTo(x+5,y-12);ctx.closePath();ctx.fill();
     ctx.fillStyle='rgba(255,209,102,0.22)';
     ctx.fillRect(x-2.5,y-9,2,2);ctx.fillRect(x+0.5,y-9,2,2);
+  }else if(sc.kind==='centipede'){
+    ctx.fillStyle=`rgba(${c},0.15)`;
+    ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.arc(x+6,y+2,2.4,0,TAU);ctx.arc(x+11,y,2,0,TAU);ctx.fill();
+    ctx.strokeStyle=`rgba(${c},0.13)`;
+    ctx.beginPath();ctx.moveTo(x-8,y+5);ctx.lineTo(x-2,y+3);ctx.lineTo(x+4,y+6);ctx.stroke();
+    if(h%3===0){ctx.fillStyle=`rgba(${c},0.12)`;ctx.beginPath();ctx.arc(x+16,y-6,3.4,0,TAU);ctx.fill()}
+  }else if(sc.kind==='niumo'){
+    ctx.fillStyle=`rgba(${c},0.15)`;
+    ctx.fillRect(x-4,y-18,8,22);
+    ctx.fillRect(x-6,y+2,12,3);
+    ctx.beginPath();ctx.moveTo(x-4,y-18);ctx.lineTo(x-8,y-24);ctx.lineTo(x-2,y-19);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x+4,y-18);ctx.lineTo(x+8,y-24);ctx.lineTo(x+2,y-19);ctx.closePath();ctx.fill();
+    ctx.fillStyle=`rgba(${c},0.22)`;
+    ctx.fillRect(x-2,y-12,4,2);ctx.fillRect(x-2,y-6,4,2);
+  }else if(sc.kind==='molong'){
+    const a=0.13+0.04*Math.sin(G.t*1.1+(h%10));
+    ctx.fillStyle=`rgba(${c},${a})`;
+    ctx.beginPath();ctx.moveTo(x-6,y+4);ctx.lineTo(x-2,y-10);ctx.lineTo(x+2,y+4);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x+4,y+4);ctx.lineTo(x+8,y-5);ctx.lineTo(x+12,y+4);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=`rgba(${c},${a*0.9})`;
+    ctx.beginPath();ctx.moveTo(x-12,y+5);ctx.lineTo(x+16,y+5);ctx.stroke();
   }else{
     const a=0.13+0.04*Math.sin(G.t*1.2+(h%10));
     ctx.strokeStyle=`rgba(${c},${a})`;
@@ -2476,7 +2592,170 @@ const MONPIX={
     'dd..dd..dd..dd..dd..dd',
     'd..dd..dd....dd..dd..d'],legs:[
     '.ddd..dddd..dddd..ddd.',
-    '..dd..dd..dd..dd..dd..']}
+    '..dd..dd..dd..dd..dd..']},
+  '蜈蚣':{pal:{g:'#5a7a3a',d:'#3a5a2a',l:'#7a9a4a',e:'#ff5a3c',k:'#2a3a1a'},rows:[
+    '................',
+    '...........l.l..',
+    '..........l.l...',
+    '..lllllllllggl..',
+    '.lggggggggggggl.',
+    'lgdggdggdggdgegl',
+    'lgdggdggdggdgggl',
+    '.lggggggggggggl.',
+    '..lllllllllggl..',
+    '...k..k..k..k...',
+    '..k..k..k..k....'],legs:[
+    '..k..k..k..k....',
+    '...k..k..k..k...']},
+  '黑色恶蛆':{pal:{b:'#3a3040',d:'#241c2c',l:'#544860',h:'#c9b8a8',e:'#ff4d4d',k:'#1a1420'},rows:[
+    '................',
+    '....lllllll.....',
+    '..llbbbbbbbll...',
+    '.lbdbbdbbdbbhl..',
+    'lbdbbdbbdbbhhehl',
+    'lbdbbdbbdbbhhhl.',
+    '.lbdbbdbbdbbhl..',
+    '..llbbbbbbbll...',
+    '....lllllll.....',
+    '...k.k.k.k......'],legs:[
+    '..k.k.k.k.......']},
+  '牛魔战士':{pal:{f:'#8a5f30',d:'#5e4020',h:'#e8dcc0',e:'#ff5a3c',n:'#3a2a18',a:'#9aa4ad',p:'#6f5230',t:'#c9a063'},rows:[
+    '..h..........h..',
+    '..hh...ff...hh..',
+    '...h..ffff..h...',
+    '...ffffffff.....',
+    '...feffffef.....',
+    '...fffnfff......',
+    '....ffff........',
+    '..ffffffff..a...',
+    '.fffdffdff.aaa..',
+    '.f.fdffdfffaap..',
+    '.f.fdffdff..p...',
+    '...fttttf...p...',
+    '...ffffff...p...',
+    '...ff..ff...p...',
+    '...ff..ff.......',
+    '...nn..nn.......'],legs:[
+    '..ff....ff......',
+    '..nn....nn......']},
+  '牛魔法师':{pal:{f:'#8a5f30',h:'#e8dcc0',e:'#ffd166',r:'#4a3a5a',d:'#332844',o:'#7ee8d0',p:'#6f5230',n:'#3a2a18'},rows:[
+    '..h..........h..',
+    '..hh...ff...hh..',
+    '...h..ffff..h...',
+    '...ffffffff.....',
+    '...feffffef.....',
+    '...ffffffff.....',
+    'o...rrrrrr......',
+    'oo.rrrrrrrr.....',
+    '.p.rrdrrdrr.....',
+    '.p.rrdrrdrr.....',
+    '.p.rrrrrrrr.....',
+    '.p.rrdrrdrr.....',
+    '.p.rrrrrrrr.....',
+    '.p.rrrrrrrr.....',
+    '...rr....rr.....',
+    '...nn....nn.....'],legs:[
+    '..rr....rr......',
+    '..nn....nn......']},
+  '魔龙刀兵':{pal:{s:'#a04a6a',d:'#6f2f4a',l:'#c06a8a',e:'#ffd166',w:'#5a2a4a',b:'#b9c4cc',p:'#6f5230',n:'#3a1a2a'},rows:[
+    '.....ss.........',
+    '....ssss........',
+    '....sess........',
+    '....ssss........',
+    'w..ssssss..b....',
+    'ww.ssssss.bb....',
+    'wwwssdssdssb....',
+    '.wssdssdssb.....',
+    '..ssssssssp.....',
+    '..ssdssdss......',
+    '..ssssssss......',
+    '...ssssss.......',
+    '...ss..ss.......',
+    '...ss..ss.......',
+    '...nn..nn.......'],legs:[
+    '..ss....ss......',
+    '..nn....nn......']},
+  '魔龙巨蛾':{pal:{w:'#8a3a6a',l:'#c06a9a',d:'#5a2a4a',b:'#c9b8a8',e:'#ff5a3c',a:'#8a5f30'},rows:[
+    '.a............a.',
+    '..a...bb...a....',
+    '...a.bebe.a.....',
+    'wwww.bbbb.wwww..',
+    'wwlwwbbbbwwlww..',
+    'wwwwwwbbwwwwww..',
+    'wdwwwwbbwwwwdw..',
+    '.wwwwwbbwwwww...',
+    '..wwwwbbwwww....',
+    '...wwwbbwww.....',
+    '....wwbbww......',
+    '......bb........',
+    '.....b..b.......'],legs:[
+    '....b....b......']},
+  '触龙神':{pal:{g:'#5a7a3a',d:'#3a5a2a',l:'#7a9a4a',e:'#ff5a3c',k:'#2a3a1a',m:'#c9a063',t:'#e8dcc0'},rows:[
+    '..m................m..',
+    '..mm.....gggg.....mm..',
+    '...m...gggggggg...m...',
+    '.....gggggggggg.......',
+    '.....geggggggeg.......',
+    '.....gggggggggg.......',
+    '.....gtggggggtg.......',
+    '......gggggggg........',
+    '....llllllllllll......',
+    '...lgdggdggdggdl......',
+    '...lggdggdggdggdl.....',
+    '...lgdggdggdggdgl.....',
+    '...lggdggdggdggdl.....',
+    '....lgdggdggdggdl.....',
+    '.....lggdggdggdl......',
+    '......lgdggdggdl......',
+    '.......llllllll.......',
+    '..k..k..k..k..k..k....',
+    '.k..k..k..k..k..k.....'],legs:[
+    '.k..k..k..k..k..k.....',
+    '..k..k..k..k..k..k....']},
+  '牛魔王':{pal:{f:'#8a5f30',d:'#5e4020',h:'#e8dcc0',e:'#ff5a3c',n:'#3a2a18',a:'#b9c4cc',p:'#6f5230',g:'#c9a063',t:'#c0392b'},rows:[
+    '.h..................h.',
+    '.hh......ffff......hh.',
+    '..hh....ffffff....hh..',
+    '...h...ffffffff...h...',
+    '......ffffffff........',
+    '......feffffef........',
+    '......fffnffff........',
+    '.......ffffff.........',
+    '....ffffffffffff......',
+    '...fffggggggffff..aa..',
+    '..ffffggggggffffaaa...',
+    '..f.ffggggggfffaaap...',
+    '..f.ffggggggffff.p....',
+    '....ffttttttffff..p...',
+    '....ffttttttffff..p...',
+    '.....ffffffff.....p...',
+    '.....fff..fff.........',
+    '.....fff..fff.........',
+    '.....nnn..nnn.........'],legs:[
+    '....fff....fff........',
+    '....nnn....nnn........']},
+  '魔龙教主':{pal:{s:'#a04a6a',d:'#6f2f4a',l:'#c06a8a',w:'#5a2a4a',e:'#ffd166',o:'#7ee8d0',g:'#e8a33d',t:'#e8dcc0',n:'#3a1a2a'},rows:[
+    '.......g.g.g..........',
+    '.......ggggg..........',
+    '......sssssss.........',
+    '......sessses.........',
+    '......sssssss.........',
+    '......stsssts.........',
+    'w.......sssss.......w.',
+    'ww.....sssssss.....ww.',
+    'www...ssdsssdss...www.',
+    'wwww..ssdsssdss..wwww.',
+    'wwwww.sssooosss.wwwww.',
+    '.wwww.ssdsssdss.wwww..',
+    '..www.sssssssss.www...',
+    '...ww.ssdsssdss.ww....',
+    '......sssssssss.......',
+    '......ssdsssdss.......',
+    '.......sssssss........',
+    '.......ss...ss........',
+    '.......nn...nn........'],legs:[
+    '......ss.....ss.......',
+    '......nn.....nn.......']}
 };
 const MON_VIS=1.5;
 function drawMonster(e){
@@ -2916,336 +3195,339 @@ function pglow(x,y,r,rgb,a){
   ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
 }
 const PLAYER_BASE={
-  warrior:{pal:{h:'#4a3020',s:'#e8c8a0',e:'#241c12',c:'#8a5a3a',d:'#3a2c1c',b:'#5a4028',t:'#6a4a2a'},rows:[
-    '................',
-    '....hhhhh.......',
-    '...hhhhhhh......',
-    '...hsssesh......',
-    '...sssssss......',
-    '....sssss.......',
-    '....cccccc......',
-    '...cccccccc.....',
-    '...sccccccss....',
-    '...scccccc.s....',
-    '....cccccc.s....',
-    '....cccccc......',
-    '....tttttt......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '...bbb..bbb.....',
-    '...bbb..bbb.....'],legs:[
-    '...dd....dd.....',
-    '...dd.....dd....',
-    '..bbb.....bbb...',
-    '..bbb......bbb..']},
-  mage:{pal:{h:'#3a5a9a',s:'#e8c8a0',e:'#241c12',c:'#5a6a8a',d:'#3a2c1c',b:'#5a4028',t:'#6a4a2a'},rows:[
-    '......hh........',
-    '.....hhhh.......',
-    '....hhhhhh......',
-    '...hsssesh......',
-    '...sssssss......',
-    '....sssss.......',
-    '....cccccc......',
-    '...cccccccc.....',
-    '...sccccccss....',
-    '...scccccc.s....',
-    '....cccccc.s....',
-    '....cccccc......',
-    '....tttttt......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '...bbb..bbb.....',
-    '...bbb..bbb.....'],legs:[
-    '...dd....dd.....',
-    '...dd.....dd....',
-    '..bbb.....bbb...',
-    '..bbb......bbb..']},
-  taoist:{pal:{h:'#2a3a2c',g:'#d4a017',s:'#e8c8a0',e:'#241c12',c:'#6a7a5a',d:'#3a2c1c',b:'#5a4028',t:'#6a4a2a'},rows:[
-    '......hh........',
-    '.....hghh.......',
-    '....hhhhhh......',
-    '...hsssesh......',
-    '...sssssss......',
-    '....sssss.......',
-    '....cccccc......',
-    '...cccccccc.....',
-    '...sccccccss....',
-    '...scccccc.s....',
-    '....cccccc.s....',
-    '....cccccc......',
-    '....tttttt......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '....dd..dd......',
-    '...bbb..bbb.....',
-    '...bbb..bbb.....'],legs:[
-    '...dd....dd.....',
-    '...dd.....dd....',
-    '..bbb.....bbb...',
-    '..bbb......bbb..']}
+  warrior:{pal:{o:'#241a12',h:'#3a2a1a',H:'#5c4426',k:'#b03a2e',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#8a5a3a',C:'#66412a',L:'#aa7a4e',u:'#3c2a18',U:'#d9a441',d:'#4e3a26',D:'#382a1a',b:'#6f4e2c',B:'#45301c'},rows:[
+    '.....oooo.......',
+    '....ohhhho......',
+    '....oHhhho......',
+    '....okkkko......',
+    '....osseSo......',
+    '.....osso.......',
+    '...ocSScco......',
+    '...oLccccso.....',
+    '...oLccCcso.....',
+    '...occCccso.....',
+    '...oCcccCSo.....',
+    '....oCCCo.......',
+    '....ouUuo.......',
+    '...odd.ddo......',
+    '...odd.ddo......',
+    '...oDd.dDo......',
+    '...odd.ddo......',
+    '...oDd.dDo......',
+    '...obb.bbo......',
+    '...bBBbbBBb.....'],legs:[
+    '..odd....ddo....',
+    '..oDd....dDo....',
+    '..obb....bbo....',
+    '.bBBb....bBBb...']},
+  mage:{pal:{o:'#1a1a24',h:'#3a5a9a',H:'#5a7abe',k:'#d9c26a',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#5a6a8a',C:'#46536e',L:'#7585a5',u:'#2e3448',U:'#d9c26a',d:'#3a3448',D:'#2a2636',b:'#4a4258',B:'#332e40'},rows:[
+    '.......oo.......',
+    '......oHho......',
+    '.....ohkkho.....',
+    '...ohhhhhhho....',
+    '....osseSo......',
+    '.....osso.......',
+    '...ocSScco......',
+    '...oLccccco.....',
+    '...oLccCccco....',
+    '...occCccCCo....',
+    '...oCcccCso.....',
+    '....oCCCo.......',
+    '....ouUuo.......',
+    '...occccco......',
+    '..ocCcccCco.....',
+    '..oCcccccCo.....',
+    '...odd.ddo......',
+    '...oDd.dDo......',
+    '...obb.bbo......',
+    '...bBBbbBBb.....'],legs:[
+    '..odd....ddo....',
+    '..oDd....dDo....',
+    '..obb....bbo....',
+    '.bBBb....bBBb...']},
+  taoist:{pal:{o:'#181f18',h:'#2e2a34',H:'#4a4452',k:'#d4a017',Y:'#f2f0e8',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#6a7a5a',C:'#55624a',L:'#8a9a72',u:'#3a4030',U:'#d4a017',d:'#4a4a3a',D:'#36362a',b:'#5a5240',B:'#3e382c'},rows:[
+    '.....oUUo.......',
+    '....oUUUUo......',
+    '....ohhhho......',
+    '....ohhhho......',
+    '....osseSo......',
+    '.....osso.......',
+    '...ocSScco......',
+    '...oLcYYcco.....',
+    '...oLYeeYcco....',
+    '...occeecCCo....',
+    '...oCcccCso.....',
+    '....oCCCo.......',
+    '....ouUuo.......',
+    '...occccco......',
+    '..ocCcccCco.....',
+    '..oCcccccCo.....',
+    '...odd.ddo......',
+    '...oDd.dDo......',
+    '...obb.bbo......',
+    '...bBBbbBBb.....'],legs:[
+    '..odd....ddo....',
+    '..oDd....dDo....',
+    '..obb....bbo....',
+    '.bBBb....bBBb...']}
 };
 const PLAYER_ARMOR={
   warrior:[null,
-    {y:6,pal:{a:'#9aa4b0',b:'#6a7480',t:'#c8d4e0'},rows:[
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '....aaaaaa......',
-      '....aaaaaa......',
-      '....aaaaaa......',
-      '....abbbba......',
-      '....tttttt......']},
-    {y:6,pal:{a:'#7a8ac0',b:'#5a6a9a',t:'#ffd166'},rows:[
-      '...aaaaaaaa.....',
-      '...aattaaaa.....',
-      '....aattaa......',
-      '....aaaaaa......',
-      '....aaaaaa......',
-      '....abbbba......',
-      '....tttttt......']},
-    {y:6,pal:{a:'#e8c040',b:'#b8901a',t:'#fff1a0',e:'#c0392b'},rows:[
-      '..aaaaaaaaaa....',
-      '..aeaaaaaaea....',
-      '....aattaa......',
-      '....aaaaaa......',
-      '....aaaaaa......',
-      '....abbbba......',
-      '....tttttt......']}],
+    {y:6,pal:{a:'#9aa4b0',A:'#6a7480',l:'#c8d4e0',m:'#c9a24a'},rows:[
+      '...oalllao......',
+      '...oaaaaaao.....',
+      '...oalaaAao.....',
+      '...oaaaaAao.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......']},
+    {y:6,pal:{a:'#7a8ac0',A:'#5a6a9a',l:'#a8b8e0',m:'#ffd166'},rows:[
+      '...oalllao......',
+      '..oaaaaaaao.....',
+      '...oalmmAao.....',
+      '...oaammAao.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......']},
+    {y:6,pal:{a:'#e8c040',A:'#b8901a',l:'#fff1a0',m:'#fff8d0',j:'#c0392b'},rows:[
+      '..oaalllaao.....',
+      '..oaaaaaaao.....',
+      '..ojalmlajo.....',
+      '..oaammaaao.....',
+      '..oAaaaaAso.....',
+      '....oAAAo.......',
+      '....omjmo.......']}],
   mage:[null,
-    {y:6,pal:{a:'#5a4a8a',b:'#4a3a6a',t:'#8a7ab8'},rows:[
-      '....aaaaaa......',
-      '...aaaaaaaa.....',
-      '....aaaaaa......',
-      '....aaaaaa......',
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '...abbbbbba.....',
-      '...aaa..aaa.....',
-      '...aaa..aaa.....',
-      '...aaa..aaa.....']},
-    {y:6,pal:{a:'#4a7ab8',b:'#3a5a8a',t:'#e8e0c8'},rows:[
-      '....aaaaaa......',
-      '...aattttaa.....',
-      '....aaaaaa......',
-      '....aattaa......',
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '...abbbbbba.....',
-      '...aaa..aaa.....',
-      '...aaa..aaa.....',
-      '...taa..aat.....']},
-    {y:6,pal:{a:'#a07ae0',b:'#7a5ab8',t:'#ffd166',e:'#ff8c42'},rows:[
-      '..aaaaaaaaaa....',
-      '..aeaaaaaaea....',
-      '....aattaa......',
-      '....aaaaaa......',
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '...abbbbbba.....',
-      '...taa..aat.....',
-      '...aaa..aaa.....',
-      '...taa..aat.....']}],
+    {y:6,pal:{a:'#5a4a8a',A:'#4a3a6a',l:'#8a7ab8',m:'#9a8ac0'},rows:[
+      '...oalllao......',
+      '...oaaaaaao.....',
+      '...oalaaAao.....',
+      '...oaaaaAao.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......',
+      '..oaaaaaaao.....',
+      '..oaAaaaAao.....',
+      '..ommmmmmmo.....']},
+    {y:6,pal:{a:'#4a7ab8',A:'#3a5a8a',l:'#7da8e0',m:'#e8e0c8'},rows:[
+      '...oalllao......',
+      '...oaaaaaao.....',
+      '...oalamAao.....',
+      '...oaaamaao.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......',
+      '..oaaaaaaao.....',
+      '..oaAaaaAao.....',
+      '..omlmmlmmo.....']},
+    {y:6,pal:{a:'#a07ae0',A:'#7a5ab8',l:'#c8a8ff',m:'#ffd166',j:'#ff8c42'},rows:[
+      '..oaalllaao.....',
+      '..oaaaaaaao.....',
+      '..ojalmlajo.....',
+      '...oaammaao.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....omjmo.......',
+      '..oaaaaaaao.....',
+      '..oammmmmao.....',
+      '..omlmmlmmo.....']}],
   taoist:[null,
-    {y:6,pal:{a:'#7a9a8a',b:'#5a7a6a',t:'#c8d8c8'},rows:[
-      '....aaaaaa......',
-      '...aaaaaaaa.....',
-      '....aaaaaa......',
-      '....aaaaaa......',
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '...tttttttt.....',
-      '...aaa..aaa.....',
-      '...aaa..aaa.....',
-      '...aaa..aaa.....']},
-    {y:6,pal:{a:'#4a9a6a',b:'#3a7a5a',t:'#e8f0e0'},rows:[
-      '....aaaaaa......',
-      '...aattttaa.....',
-      '....aaaaaa......',
-      '....aattaa......',
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '...tttttttt.....',
-      '...aaa..aaa.....',
-      '...aaa..aaa.....',
-      '...taa..aat.....']},
-    {y:6,pal:{a:'#a0e0b0',b:'#7ac0a0',t:'#ffffff',e:'#ffd166'},rows:[
-      '..aaaaaaaaaa....',
-      '..aeaaaaaaea....',
-      '....aattaa......',
-      '....aaaaaa......',
-      '...aaaaaaaa.....',
-      '...aaaaaaaa.....',
-      '...tttttttt.....',
-      '...taa..aat.....',
-      '...aaa..aaa.....',
-      '...taa..aat.....']}]
+    {y:6,pal:{a:'#7a9a8a',A:'#5a7a6a',l:'#a8c0b0',m:'#c8d8c8'},rows:[
+      '...oalllao......',
+      '...oaaYYaao.....',
+      '...oaYeeYao.....',
+      '...oaaeeaAo.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......',
+      '..oaaaaaaao.....',
+      '..oaAaaaAao.....',
+      '..ommmmmmmo.....']},
+    {y:6,pal:{a:'#4a9a6a',A:'#3a7a5a',l:'#7dc090',m:'#e8f0e0'},rows:[
+      '...oalllao......',
+      '...oaaYYaao.....',
+      '...oaYeeYao.....',
+      '...oaaeeaAo.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....ommmo.......',
+      '..oaaaaaaao.....',
+      '..oaAaaaAao.....',
+      '..omlmmlmmo.....']},
+    {y:6,pal:{a:'#a0e0b0',A:'#7ac0a0',l:'#d0f0d8',m:'#f2f8f0',j:'#ffd166'},rows:[
+      '..oaalllaao.....',
+      '...oaaYYaao.....',
+      '...oaYeeYao.....',
+      '...oaaeeaAo.....',
+      '...oAaaaAso.....',
+      '....oAAAo.......',
+      '....omjmo.......',
+      '..oaaaaaaao.....',
+      '..oammmmmao.....',
+      '..omlmmlmmo.....']}]
 };
 const PLAYER_SLOT6={
   warrior:[null,
-    {y:0,pal:{m:'#e8e0c8'},rows:[
-      '................',
-      '....mmmmm.......',
-      '...mm...mm......',
-      '...m.....m......']},
-    {y:0,pal:{m:'#b0a8c0'},rows:[
-      '................',
-      '....mmmmm.......',
-      '...mm...mm......',
-      '...m.....m......']},
-    {y:0,pal:{m:'#f0d890',r:'#c0392b'},rows:[
-      '.....rr.........',
-      '....mmmmm.......',
-      '...mm...mm......',
-      '...m.....m......']}],
+    {y:0,pal:{v:'#b0b8c0',V:'#dde4ec'},rows:[
+      '.....oooo.......',
+      '....ovvvvo......',
+      '....ovVvvo......',
+      '....ovvvvo......']},
+    {y:0,pal:{v:'#c8d0dc',V:'#f0f4fa'},rows:[
+      '.....ovvo.......',
+      '....ovvvvo......',
+      '....ovVvvo......',
+      '....ovvvvo......']},
+    {y:0,pal:{v:'#f0d890',V:'#fff4c8',r:'#c0392b'},rows:[
+      '......rr........',
+      '...rovVVvor.....',
+      '....ovvvvo......',
+      '....ovvvvo......']}],
   mage:[null,
-    {y:6,pal:{p:'#7a4a8a',q:'#5a3a6a'},rows:[
+    {y:6,pal:{p:'#6a4a8a',q:'#4a3568'},rows:[
       '..pp............',
-      '..ppp...........',
-      '..qpp...........',
-      '..qppp..........',
-      '..qppp..........',
-      '...qpp..........',
-      '...qpp..........',
-      '...qp...........',
-      '...q............']},
-    {y:6,pal:{p:'#5a7ab8',q:'#3a5a8a',t:'#e8e0c8'},rows:[
-      '..tp............',
-      '..tpp...........',
-      '..qpp...........',
-      '..qppp..........',
-      '..qppp..........',
-      '...qpp..........',
-      '...qpp..........',
-      '...qp...........',
-      '...t............']},
-    {y:6,pal:{p:'#c05a7a',q:'#8a3a5a',t:'#ffd166'},rows:[
-      '..tp............',
-      '..tpp...........',
-      '..qppp..........',
-      '..qppp..........',
-      '..qpppp.........',
-      '...qppp.........',
-      '...qpp..........',
-      '...tpp..........',
-      '...t............']}],
+      '.ppp............',
+      '.ppq............',
+      '.ppq............',
+      '.ppq............',
+      '.ppq............',
+      '.ppq............',
+      'ppq.............',
+      'pq..............',
+      'q...............']},
+    {y:6,pal:{p:'#4a6ab8',q:'#32488a',n:'#e8e0c8'},rows:[
+      '..np............',
+      '.npp............',
+      '.npq............',
+      '.npq............',
+      '.npq............',
+      '.npq............',
+      '.npq............',
+      'npq.............',
+      'nq..............',
+      'n...............']},
+    {y:6,pal:{p:'#a05ad0',q:'#7a3aa8',n:'#ffd166'},rows:[
+      '..np............',
+      '.npp............',
+      '.nppq...........',
+      '.nppq...........',
+      '.nppq...........',
+      '.nppq...........',
+      '.nppq...........',
+      'nppq............',
+      'npq.............',
+      'nq..............']}],
   taoist:[null,
-    {y:7,pal:{f:'#f2d16b',r:'#c0392b'},rows:[
-      '................',
+    {y:7,pal:{f:'#f2d16b',i:'#c0392b'},rows:[
       '.ff.............',
-      '.fr.............',
+      '.fi.............',
+      '.ff.............',
+      '................']},
+    {y:7,pal:{f:'#e8c050',i:'#c0392b'},rows:[
+      '.ff.............',
+      '.fi.............',
+      '.fi.............',
       '.ff.............']},
-    {y:7,pal:{f:'#e8c050',r:'#c0392b'},rows:[
-      '.ff.............',
-      '.ff.............',
-      '.fr.............',
-      '.ff.............']},
-    {y:7,pal:{f:'#fff1a0',r:'#c0392b',g:'#ffd166'},rows:[
-      '.gf.............',
-      '.ff.............',
-      '.fr.............',
-      '.ff.............']}]
+    {y:7,pal:{f:'#fff1a0',i:'#c0392b',y:'#ffd166'},rows:[
+      '.yf.............',
+      '.fi.............',
+      '.fi.............',
+      '.yf.............']}]
 };
 const PLAYER_WEAPON={
   warrior:[null,
-    {y:2,pal:{a:'#c8d4e0',b:'#8a9aa8',w:'#6a4a2a'},rows:[
-      '............aba.',
-      '...........abbaa',
-      '...........abbaa',
-      '............aba.',
-      '.............w..',
-      '............w...',
-      '...........w....',
-      '...........w....',
-      '...........w....']},
-    {y:2,pal:{a:'#d8e0e8',b:'#a8b8c8',w:'#8a6d3b'},rows:[
-      '................',
-      '.............ab.',
-      '.............ab.',
-      '............ab..',
-      '............ab..',
-      '...........ab...',
-      '...........ab...',
-      '..........ww....',
+    {y:2,pal:{x:'#c8d4e0',X:'#eef4fa',w:'#6a4a2a',g:'#c9a24a'},rows:[
+      '.............xx.',
+      '............xXx.',
+      '...........xXx..',
+      '...........xXx..',
+      '..........xXx...',
+      '..........xXx...',
+      '.........gggg...',
+      '..........w.....',
       '..........w.....']},
-    {y:2,pal:{g:'#d4a017',G:'#f0d060',w:'#8a6d3b'},rows:[
-      '............gGg.',
-      '...........gGGGg',
-      '...........gGGGg',
-      '............gGg.',
-      '.............w..',
-      '.............w..',
-      '............w...',
-      '............w...',
-      '...........w....']}],
+    {y:2,pal:{x:'#d8e0e8',X:'#f4f8fc',w:'#8a6d3b',g:'#d9a441'},rows:[
+      '............xxx.',
+      '...........xXXx.',
+      '...........xXx..',
+      '..........xXx...',
+      '..........xXx...',
+      '.........xXx....',
+      '.........ggg....',
+      '..........w.....',
+      '..........w.....']},
+    {y:2,pal:{g:'#d4a017',G:'#f0d060',X:'#fff2b0',w:'#8a6d3b'},rows:[
+      '..........gGGg..',
+      '..........GXXG..',
+      '..........gGGg..',
+      '...........ww...',
+      '...........w....',
+      '..........w.....',
+      '..........w.....',
+      '.........w......',
+      '.........w......']}],
   mage:[null,
-    {y:2,pal:{r:'#c0392b',R:'#ff4d6a',w:'#d4a017'},rows:[
-      '................',
-      '................',
-      '.............r..',
-      '.............Rr.',
-      '............rR..',
-      '............r...',
-      '...........r....',
-      '...........w....',
-      '..........ww....']},
-    {y:2,pal:{o:'#7db8ff',O:'#e8f4ff',w:'#e8e0c8'},rows:[
-      '................',
-      '............ooo.',
-      '............oOo.',
-      '............ooo.',
-      '.............w..',
-      '.............w..',
-      '............w...',
-      '............w...',
-      '...........w....']},
-    {y:2,pal:{p:'#b48cff',P:'#e0d0ff',w:'#8a6d3b'},rows:[
-      '............ppp.',
-      '...........pPPPp',
-      '............ppp.',
-      '.............w..',
-      '............w...',
+    {y:2,pal:{r:'#c0392b',Q:'#ff4d6a',w:'#8a6d3b'},rows:[
+      '............rr..',
+      '...........rQQr.',
+      '............rr..',
       '............w...',
       '...........w....',
       '...........w....',
-      '..........w.....']}],
+      '..........w.....',
+      '..........w.....',
+      '.........w......']},
+    {y:2,pal:{r:'#7db8ff',Q:'#e8f4ff',w:'#e8e0c8'},rows:[
+      '...........rrr..',
+      '...........rQr..',
+      '...........rrr..',
+      '............w...',
+      '...........w....',
+      '...........w....',
+      '..........w.....',
+      '..........w.....',
+      '.........w......']},
+    {y:2,pal:{r:'#b48cff',Q:'#e0d0ff',w:'#8a6d3b',g:'#d4a017'},rows:[
+      '............rr..',
+      '...........rQQr.',
+      '............gg..',
+      '............w...',
+      '...........w....',
+      '...........w....',
+      '..........w.....',
+      '..........w.....',
+      '.........w......']}],
   taoist:[null,
     {y:2,pal:{w:'#8a6d3b',g:'#d4a017'},rows:[
-      '................',
       '.............g..',
       '.............w..',
-      '.............w..',
       '............w...',
       '............w...',
       '...........w....',
       '...........w....',
-      '...........w....']},
-    {y:2,pal:{g:'#8fd6a0',G:'#c8f0d0',w:'#d4a017'},rows:[
-      '................',
-      '.............gG.',
-      '.............gG.',
-      '............gG..',
-      '............gG..',
-      '...........gG...',
-      '...........g....',
-      '..........ww....',
+      '..........w.....',
+      '..........w.....',
+      '.........w......']},
+    {y:2,pal:{x:'#8fd6a0',X:'#c8f0d0',w:'#d4a017',g:'#d4a017'},rows:[
+      '.............xx.',
+      '............xXx.',
+      '...........xXx..',
+      '...........xXx..',
+      '..........xXx...',
+      '..........xXx...',
+      '.........gggg...',
+      '..........w.....',
       '..........w.....']},
-    {y:2,pal:{f:'#f2ead8',g:'#8fd6a0',w:'#8a6d3b'},rows:[
+    {y:2,pal:{F:'#f2ead8',x:'#8fd6a0',w:'#8a6d3b'},rows:[
       '................',
       '................',
       '................',
-      '................',
-      '..........ffff..',
-      '.........fgffff.',
-      '........ffgfffff',
-      '.........ffffff.',
-      '..........ww....']}]
+      '.........FFFFF..',
+      '........FxFxFxF.',
+      '.........FxFxF..',
+      '..........FFF...',
+      '...........w....',
+      '..........w.....']}]
 };
 const PLAYER_JEW={
   necklace:{warrior:['#4a9a5a','#d4a017','#f0d890','#e8f0f8','#ff6a4a'],mage:['#c0392b','#7db8ff','#f0d890','#e8f0f8','#ff6a4a'],taoist:['#7db8ff','#8fd6a0','#f0d890','#e8f0f8','#ff6a4a']},
@@ -3272,8 +3554,8 @@ function composePlayer(cls,g){
   apply(sl6[Math.min(g.slot6,sl6.length-1)]);
   apply(wpn[Math.min(g.weapon,wpn.length-1)]);
   if(g.necklace>0){pal.N=PLAYER_JEW.necklace[cls][g.necklace-1];grid[6][6]='N';grid[6][7]='N';}
-  if(g.bracelet>0){pal.B=PLAYER_JEW.bracelet[g.bracelet-1];grid[9][10]='B';}
-  if(g.ring>0){pal.R=PLAYER_JEW.ring[g.ring-1];grid[10][11]='R';}
+  if(g.bracelet>0){pal.z=PLAYER_JEW.bracelet[g.bracelet-1];grid[9][9]='z';}
+  if(g.ring>0){pal.R=PLAYER_JEW.ring[g.ring-1];grid[10][9]='R';}
   return {pal,rows:grid.map(r=>r.join('')),legs:base.legs};
 }
 const PLAYER_PIX={};
@@ -3332,7 +3614,27 @@ function drawCharPreview(){
   }
   for(const z of zones){
     if(!z.alive)continue;
-    if(z.kind==='fire'){
+    if(z.kind==='bind'){
+      const fade=clamp(z.dur,0,1);
+      const grd=ctx.createRadialGradient(z.x,z.y,z.r*0.1,z.x,z.y,z.r);
+      grd.addColorStop(0,`rgba(242,209,107,${0.1*fade})`);
+      grd.addColorStop(1,'rgba(242,209,107,0)');
+      ctx.fillStyle=grd;
+      ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.fill();
+      ctx.strokeStyle=`rgba(242,209,107,${0.35*fade})`;
+      ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.stroke();
+      ctx.save();
+      ctx.translate(z.x,z.y);ctx.rotate(G.t*0.6);
+      for(let i=0;i<8;i++){
+        ctx.save();ctx.rotate(i*TAU/8);ctx.translate(z.r*0.86,0);
+        ctx.fillStyle=`rgba(242,209,107,${0.5*fade})`;
+        ctx.fillRect(-2,-5,4,10);
+        ctx.fillStyle=`rgba(192,57,43,${0.45*fade})`;
+        ctx.fillRect(-1,-3,2,6);
+        ctx.restore();
+      }
+      ctx.restore();
+    }else if(z.kind==='fire'){
       const fade=clamp(z.dur,0,1);
       const glow=fade*(0.92+0.08*Math.sin(G.t*1.7+z.x*0.02));
       const grd=ctx.createRadialGradient(z.x,z.y,z.r*0.15,z.x,z.y,z.r);
@@ -3865,6 +4167,38 @@ function drawCharPreview(){
       ctx.lineWidth=1.5;
       ctx.beginPath();ctx.moveTo(gx-ux*26,gy-uy*26);ctx.lineTo(gx,gy);ctx.stroke();
       ctx.globalAlpha=1;ctx.lineWidth=1;ctx.lineCap='butt';
+    }else if(e.kind==='sun'){
+      const L=e.r1,ux=Math.cos(e.r0),uy=Math.sin(e.r0);
+      const gx=e.x+ux*L*(1-k),gy=e.y+uy*L*(1-k);
+      ctx.lineCap='round';
+      ctx.strokeStyle='#e8a33d';
+      ctx.globalAlpha=k*0.22;
+      ctx.lineWidth=22;
+      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+ux*L,e.y+uy*L);ctx.stroke();
+      ctx.strokeStyle='#ffd166';
+      ctx.globalAlpha=k*0.5;
+      ctx.lineWidth=10;
+      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+ux*L,e.y+uy*L);ctx.stroke();
+      ctx.strokeStyle='#fff3d6';
+      ctx.globalAlpha=k*0.75;
+      ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(gx-ux*40,gy-uy*40);ctx.lineTo(gx,gy);ctx.stroke();
+      ctx.globalAlpha=1;ctx.lineWidth=1;ctx.lineCap='butt';
+    }else if(e.kind==='pyre'){
+      const H=e.r0,W2=e.r1;
+      const grd=ctx.createLinearGradient(e.x,e.y-H,e.x,e.y+W2*0.4);
+      grd.addColorStop(0,'rgba(255,209,102,0)');
+      grd.addColorStop(0.45,`rgba(255,140,66,${0.4*k})`);
+      grd.addColorStop(1,`rgba(255,80,24,${0.5*k})`);
+      ctx.fillStyle=grd;
+      const sway=Math.sin(G.t*10+e.x)*3;
+      ctx.beginPath();
+      ctx.moveTo(e.x-W2,e.y+W2*0.35);
+      ctx.quadraticCurveTo(e.x-W2*0.7,e.y-H*0.5,e.x+sway,e.y-H);
+      ctx.quadraticCurveTo(e.x+W2*0.7,e.y-H*0.5,e.x+W2,e.y+W2*0.35);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle=`rgba(255,209,102,${0.35*k})`;
+      ctx.beginPath();ctx.ellipse(e.x,e.y+W2*0.3,W2,W2*0.32,0,0,TAU);ctx.fill();
     }
   }
   for(const p of parts){
