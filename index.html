@@ -1163,7 +1163,7 @@ function update(dt){
       const pull=560*dt/Math.max(d,24);
       o.x+=dx*pull*2.6;o.y+=dy*pull*2.6;
     }else if(d<pr*3.5||(!o.chest&&!o.oil)){
-      const pull=26*dt/Math.max(d,1);
+      const pull=(o.chest||o.oil?26:13)*dt/Math.max(d,1);
       o.x+=dx*pull;o.y+=dy*pull;
     }
     if(d<16){
