@@ -180,10 +180,13 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.23';
+const VERSION='v1.0.24';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
+const POISON_SPREAD_R=150;
+const MS_CD=[13,12,11,9,8];
+const msCdMax=lv=>MS_CD[clamp(lv,1,5)-1];
 const HIDE_ALERT=4;
 const poisonDur=lv=>3.5+0.5*lv;
 const meteorCount=lv=>1+(lv>=3)+(lv>=5);
@@ -197,16 +200,16 @@ const SKILLS={
   firewall:{name:'火墙',desc:'脚下燃起火圈灼烧怪物，等级提升范围更大',rarity:'r',cls:'mage'},
   lightning:{name:'雷电术',desc:'周期性引天雷轰击随机怪物',rarity:'r',cls:'mage'},
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r',cls:'taoist'},
-  skeleton:{name:'召唤神兽',desc:'召唤骷髅小弟替你作战，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e',cls:'taoist'},
+  skeleton:{name:'召唤神兽',desc:'召唤骷髅小弟替你作战，优先攻击高阶怪物，升级依次增添白虎、麒麟、月灵、青龙',rarity:'e',cls:'taoist'},
   meteor:{name:'流星火雨',desc:'召唤流星火雨，轰击怪物最密集处',rarity:'l',cls:'mage'},
-  poison:{name:'施毒术',desc:'周期性毒染附近怪物，毒伤可叠加，中毒者受到的伤害+20%',rarity:'r',cls:'taoist'},
+  poison:{name:'施毒术',desc:'周期性毒染附近怪物，毒伤可叠加，中毒者受到的伤害+20%；中毒死亡传染附近怪物',rarity:'r',cls:'taoist'},
   roar:{name:'狮子吼',desc:'周期性震退并定身周围怪物',rarity:'r',cls:'warrior'},
   heal:{name:'治愈术',desc:'持续回复气血',rarity:'c',cls:'taoist'},
   chain:{name:'地狱雷光',desc:'闪电在怪物之间弹射',rarity:'e',cls:'mage'},
   flameblade:{name:'烈火剑法',desc:'蓄烈火于剑，劈斩正面扇形敌人',rarity:'e',cls:'warrior'},
   laser:{name:'疾光电影',desc:'瞬发贯穿雷光，洞穿直线上的敌人',rarity:'r',cls:'mage'},
   pierce:{name:'刺杀剑术',desc:'剑气突刺，贯穿直线上的敌人',rarity:'r',cls:'warrior'},
-  magicshield:{name:'魔法盾',desc:'蛋壳护盾吸收伤害，未受击时缓慢回盾',rarity:'e',cls:'mage'},
+  magicshield:{name:'魔法盾',desc:'免疫一次接触伤害，随后冷却；升级缩短冷却',rarity:'e',cls:'mage'},
   hide:{name:'隐身术',desc:'隐去身形，全屏怪物丢失目标停止追击；显形后怪物警觉4秒，期间无法再隐身',rarity:'e',cls:'taoist'},
   sunsword:{name:'逐日剑法',desc:'金色剑气破空，贯穿直线上的敌人（远征解锁）',rarity:'l',cls:'warrior',chapter:true},
   skyfire:{name:'灭天火',desc:'天火锁定最强之敌，单体毁灭打击（远征解锁）',rarity:'l',cls:'mage',chapter:true},
@@ -237,13 +240,12 @@ const SKILL_LV_TXT={
   flameblade:(a,b)=>`斩击 ${24+8*a}→${24+8*b} · 距离 ${140+12*a}→${140+12*b}`,
   laser:(a,b)=>`光束 ${20+6*a}→${20+6*b} · 长度 ${380+30*a}→${380+30*b}`,
   pierce:(a,b)=>`剑气 ${18+5*a}→${18+5*b} · 长度 ${200+20*a}→${200+20*b}`,
-  magicshield:(a,b)=>`盾值 ${30+15*a}→${30+15*b} · 回盾 ${10+3*a}→${10+3*b}/秒`,
+  magicshield:(a,b)=>`免疫单击 · 冷却 ${msCdMax(a)}→${msCdMax(b)} 秒`,
   hide:(a,b)=>`隐身 ${(1.5+0.3*a).toFixed(1)}→${(1.5+0.3*b).toFixed(1)} 秒`,
   sunsword:(a,b)=>`剑气 ${45+12*a}→${45+12*b} · 长度 ${320+30*a}→${320+30*b}`,
   skyfire:(a,b)=>`天火 ${70+25*a}→${70+25*b}`,
   bind:(a,b)=>`困魔 ${(2.5+0.3*a).toFixed(1)}→${(2.5+0.3*b).toFixed(1)} 秒 · 法阵 ${90+10*a}→${90+10*b}`
 };
-const shieldMax=()=>{const lv=G.skills.magicshield||0;return lv?30+15*lv:0};
 function skillUpSub(id,lv){
   const f=SKILL_LV_TXT[id];
   return f?f(lv,lv+1):`Lv.${lv} → Lv.${lv+1}`;
@@ -262,7 +264,7 @@ const CLASSES={
       boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴'],desc:'移动速度 +6%'}
     }},
   mage:{name:'法师',tag:'远程法术 · 玻璃大炮',color:'#7db8ff',icon:'🔥',hp:100,startSkill:'fireball',itemKey:'ring',
-    blurb:'雷火轰炸全屏收割<br>输出最高 · 身板最脆 · 魔法盾护体<br>专属掉落：护身戒指',
+    blurb:'雷火轰炸全屏收割<br>输出最高 · 身板最脆（升级气血 +3/级 · 强身减半）<br>专属掉落：护身戒指',
     gear:{
       weapon:{slot:'武器',names:['血饮','骨玉权杖','嗜魂法杖','镇天','皓月法杖','热血法杖'],desc:'全部伤害 +12%'},
       slot6:{slot:'披风',names:['恶魔披风','法神披风','凤天魔衣','霓裳羽衣','皓月披风','热血披风'],desc:'全部伤害 +15%'},
@@ -494,7 +496,7 @@ window.addEventListener('resize',resize);
 resize();
 function mkPool(n,f){const a=[];for(let i=0;i<n;i++){const o=f();o.alive=false;a.push(o)}return a}
 function alloc(pool){for(let i=0;i<pool.length;i++)if(!pool[i].alive)return pool[i];return null}
-const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',boss:false,elite:false,cmd:false,cmdIdx:0,hitCd:0,bladeCd:0,slowT:0,stunT:0,paraCd:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,flash:0,ph:0,gi:0}));
+const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',tier:0,boss:false,elite:false,cmd:false,cmdIdx:0,hitCd:0,bladeCd:0,slowT:0,stunT:0,paraCd:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,flash:0,ph:0,gi:0}));
 const projs=mkPool(220,()=>({x:0,y:0,vx:0,vy:0,r:0,dmg:0,life:0,pierce:0,homing:false,color:'',kind:'orb'}));
 const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0,mLeft:0,mCd:0}));
@@ -508,7 +510,7 @@ const G={
   state:'menu',cls:'',t:0,kills:0,bossKills:0,score:0,
   px:0,py:0,hp:100,maxHp:100,level:1,xp:0,xpNext:5,
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
-  paraT:0,grayT:0,hideT:0,hideAlert:0,mshield:0,msRegenDelay:0,msMaxPrev:0,
+  paraT:0,grayT:0,hideT:0,hideAlert:0,msCd:0,
   skills:{},gear:{weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0},cd:{},curse:0,cult:0,
   hex:{atk:0,hp:0,spd:0,pick:0,cdr:0,def:0},chBossCount:0,petCards:{skeleton:0,tiger:0,qilin:0,moon:0,dragon:0},
   bladeAngle:0,bladePos:[],face:1,stride:0,gait:0,
@@ -598,7 +600,7 @@ function spawnEnemy(){
   for(let i=0;i<TIERS.length;i++)if(t>=TIERS[i].unlockAt)unlocked=i;
   const weights=[];
   for(let i=0;i<=unlocked;i++){const w=i===unlocked?3:1;for(let k=0;k<w;k++)weights.push(i)}
-  const tier=TIERS[weights[Math.floor(Math.random()*weights.length)]];
+  const ti=weights[Math.floor(Math.random()*weights.length)],tier=TIERS[ti];
   const e=freeEnemySlot();if(!e)return;
   const a=Math.random()*TAU,d=Math.max(W,H)/2+80+Math.random()*160;
   const hpScale=(1+t/200)*(G.ramped?1.3:1);
@@ -609,7 +611,7 @@ function spawnEnemy(){
     if(n>=6)elite=false;
   }
   const em=elite?2:1;
-  e.alive=true;e.boss=false;e.elite=elite;e.cmd=false;
+  e.alive=true;e.boss=false;e.elite=elite;e.cmd=false;e.tier=ti;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
   e.maxHp=e.hp=Math.round(tier.hp*hpScale*(elite?6:1));
   e.speed=tier.speed*rand(0.9,1.1)*(elite?0.9:1);
@@ -628,7 +630,7 @@ function spawnBoss(){
   const e=freeEnemySlot();if(!e)return;
   const a=Math.random()*TAU,d=Math.max(W,H)/2+120;
   const scale=(1+cycle*0.7)*(G.ramped?1.3:1);
-  e.alive=true;e.boss=true;e.elite=false;e.cmd=false;
+  e.alive=true;e.boss=true;e.elite=false;e.cmd=false;e.tier=TIERS.length;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
   e.maxHp=e.hp=Math.round(((chapter?900+idx*450:350+idx*300)+G.t*1.5)*scale);
   e.speed=chapter?62+idx*2.5:58+idx*2.5;
@@ -652,7 +654,7 @@ function spawnCommander(){
   }
   const e=freeEnemySlot();if(!e)return;
   const a=Math.random()*TAU,d=Math.max(W,H)/2+110;
-  e.alive=true;e.boss=false;e.elite=false;e.cmd=true;e.cmdIdx=idx;
+  e.alive=true;e.boss=false;e.elite=false;e.cmd=true;e.cmdIdx=idx;e.tier=TIERS.length;
   e.x=G.px+Math.cos(a)*d;e.y=G.py+Math.sin(a)*d;
   e.maxHp=e.hp=Math.round((350+G.t*1.5)*0.65*(G.ramped?1.3:1));
   e.speed=66+(G.cmdCount%3)*2;
@@ -700,6 +702,20 @@ function damageEnemy(e,dmg,quiet){
 }
 function killEnemy(e){
   e.alive=false;G.kills++;
+  if(e.poisonT>0){
+    const st=Math.max(1,Math.ceil(e.poisonStacks/2)),sr=POISON_SPREAD_R;
+    for(const o of enemies){
+      if(!o.alive||o===e||!inView(o))continue;
+      const dx=o.x-e.x,dy=o.y-e.y,rr=sr+o.r;
+      if(dx*dx+dy*dy>rr*rr)continue;
+      const fresh=o.poisonT<=0;
+      if(fresh)o.poisonTick=0.5;
+      o.poisonT=Math.max(o.poisonT,e.poisonT);
+      o.poisonStacks=Math.min(5,Math.max(o.poisonStacks,st));
+      o.poisonDmg=Math.max(o.poisonDmg,e.poisonDmg);
+      if(fresh)spawnEffect(o.x,o.y,0,o.r+10,0.3,'flash','#7dbb5e');
+    }
+  }
   spawnParts(e.x,e.y,e.color,e.boss?18:(e.cmd||e.elite)?12:6);
   if(e.poisonT>0)spawnParts(e.x,e.y,'#9fd66f',6);
   if(e.boss){
@@ -1066,6 +1082,17 @@ function syncPets(){
   }
   while(pets.length>want.length)pets.pop();
 }
+function petTarget(x,y,maxD){
+  let best=null,bs=-1,bd=maxD*maxD;
+  for(const e of enemies){
+    if(!e.alive||!inView(e))continue;
+    const dx=e.x-x,dy=e.y-y,d2=dx*dx+dy*dy;
+    if(d2>maxD*maxD)continue;
+    const rank=(e.boss?1000:e.cmd?900:e.elite?800:0)+e.tier;
+    if(rank>bs||(rank===bs&&d2<bd)){bs=rank;bd=d2;best=e}
+  }
+  return best;
+}
 function updatePets(dt){
   if(!pets.length)return;
   for(let pi=0;pi<pets.length;pi++){
@@ -1074,7 +1101,7 @@ function updatePets(dt){
     p.cd-=dt;
     p.lunge=Math.max(0,p.lunge-dt);
     p.born=Math.max(0,p.born-dt);
-    const tgt=nearestEnemy(p.x,p.y,420);
+    const tgt=petTarget(p.x,p.y,420);
     let tx,ty;
     if(tgt){tx=tgt.x;ty=tgt.y}
     else{const ia=pi*TAU/pets.length,ir=Math.max(36,30*pets.length/TAU);tx=G.px+Math.cos(ia)*ir;ty=G.py+Math.sin(ia)*ir}
@@ -1114,7 +1141,7 @@ function gainXp(v){
   G.xp+=v;
   while(G.xp>=G.xpNext){
     G.xp-=G.xpNext;G.level++;G.xpNext=xpNeed(G.level);G.pendingLevelUps++;
-    G.maxHp+=10;G.hp+=10;
+    const hg=G.cls==='mage'?3:10;G.maxHp+=hg;G.hp+=hg;
   }
   if(G.pendingLevelUps>0&&G.state==='play')openCards();
 }
@@ -1139,7 +1166,7 @@ function rollChoices(avoid,skillCap){
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:'全部伤害 +25% · 受到伤害 +20%（最多 3 层）',rarity:'e'}});
   cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:'装备进阶 · 全部伤害 +2%',rarity:'l'}});
-  for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:h.name,sub:`${h.sub} · 第 ${G.hex[h.key]+1}/${HEX_MAX} 层`,rarity:'e'}});
+  for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:h.name,sub:h.key==='hp'&&G.cls==='mage'?'气血上限 +20':h.sub,rarity:'e'}});
   if(G.cls==='taoist'){
     const lv=G.skills.skeleton||0;
     for(let i=0;i<lv&&i<PETS_LINE.length;i++){
@@ -1281,7 +1308,7 @@ function applyCard(c){
   else if(c.kind==='heal')G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.3);
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
   else if(c.kind==='cult')G.cult++;
-  else if(c.kind==='hex'){G.hex[c.hex]++;if(c.hex==='hp'){G.maxHp+=40;G.hp+=40}}
+  else if(c.kind==='hex'){G.hex[c.hex]++;if(c.hex==='hp'){const g=G.cls==='mage'?20:40;G.maxHp+=g;G.hp+=g}}
   else if(c.kind==='pet'){G.petCards[c.pet]++;syncPets()}
   if(c.skill==='skeleton')syncPets();
   refreshBuildBar();
@@ -1303,7 +1330,7 @@ function resetGame(){
   G.t=0;G.kills=0;G.bossKills=0;G.score=0;
   G.px=0;G.py=0;G.hp=cls.hp;G.maxHp=cls.hp;G.level=1;G.xp=0;G.xpNext=xpNeed(1);
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
-  G.paraT=0;G.grayT=0;G.hideT=0;G.hideAlert=0;G.mshield=0;G.msRegenDelay=0;G.msMaxPrev=0;
+  G.paraT=0;G.grayT=0;G.hideT=0;G.hideAlert=0;G.msCd=0;
   G.skills={};G.skills[cls.startSkill]=1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
   G.hex={atk:0,hp:0,spd:0,pick:0,cdr:0,def:0};G.chBossCount=0;G.petCards={skeleton:0,tiger:0,qilin:0,moon:0,dragon:0};
   G.face=1;G.stride=0;G.gait=0;
@@ -1469,12 +1496,7 @@ function update(dt){
   G.grayT=Math.max(0,G.grayT-dt);
   if(G.hideT>0){G.hideT=Math.max(0,G.hideT-dt);if(G.hideT<=0)G.hideAlert=HIDE_ALERT}
   G.hideAlert=Math.max(0,G.hideAlert-dt);
-  const msMax=shieldMax();
-  if(msMax>G.msMaxPrev){G.mshield+=msMax-G.msMaxPrev;G.msMaxPrev=msMax}
-  if(msMax>0){
-    G.msRegenDelay=Math.max(0,G.msRegenDelay-dt);
-    if(G.msRegenDelay<=0&&G.mshield<msMax)G.mshield=Math.min(msMax,G.mshield+(10+3*G.skills.magicshield)*dt);
-  }
+  G.msCd=Math.max(0,G.msCd-dt);
   G.leechT=Math.max(0,G.leechT-dt);
   if(G.leechT>0){
     const lh=Math.min(G.leechAcc,8*dt,G.maxHp-G.hp);
@@ -1599,21 +1621,20 @@ function update(dt){
     if(d<e.r+12&&e.hitCd<=0){
       e.hitCd=0.8;
       if(G.invT>0)continue;
+      if(G.skills.magicshield&&G.msCd<=0){
+        G.msCd=msCdMax(G.skills.magicshield);
+        spawnText(G.px,G.py-28,'魔法盾 · 免疫！','#7db8ff',14);
+        spawnEffect(G.px,G.py,10,34,0.3,'ring','#7db8ff');
+        sfx('shield');
+        continue;
+      }
       if(G.shield){
         G.shield=false;
         spawnText(G.px,G.py-28,'护身戒指 · 免疫！','#7ee8d0',14);
         spawnEffect(G.px,G.py,10,34,0.3,'ring','#7ee8d0');
         sfx('shield');
       }else{
-        let taken=Math.max(1,Math.round(e.dmg*takenMul()));
-        if(G.mshield>0){
-          const ab=Math.min(G.mshield,taken);
-          G.mshield-=ab;taken-=ab;
-          G.msRegenDelay=4;
-          spawnText(G.px,G.py-24,'盾 -'+Math.round(ab),'#7db8ff',12);
-          sfx('shield');
-          if(taken<=0)continue;
-        }
+        const taken=Math.max(1,Math.round(e.dmg*takenMul()));
         G.hp-=taken;
         G.hurtFlash=0.25;
         spawnText(G.px,G.py-24,'-'+taken,'#ff6b5b',14);
@@ -1755,7 +1776,7 @@ function refreshHud(){
   $('hpBar').style.width=clamp(G.hp/G.maxHp*100,0,100)+'%';
   $('hpTxt').textContent=Math.ceil(G.hp)+' / '+G.maxHp;
   $('xpBar').style.width=clamp(G.xp/G.xpNext*100,0,100)+'%';
-  $('lvTxt').textContent='Lv.'+G.level+' '+CUR_CLASS().icon+(G.buffT>0?' ⚡':'')+(G.shield?' 🛡':'')+(G.mshield>0?' 🔵'+Math.ceil(G.mshield):'')+(G.power?' 💥':'')+(G.leechT>0?' 🩸'+Math.ceil(G.leechT):'')+(G.paraT>0?' ⚡麻'+Math.ceil(G.paraT):'')+(G.grayT>0?' ☠粉'+Math.ceil(G.grayT):'')+(G.revive>0?' 💫×'+G.revive:'')+(G.curse>0?' ☠×'+G.curse:'');
+  $('lvTxt').textContent='Lv.'+G.level+' '+CUR_CLASS().icon+(G.buffT>0?' ⚡':'')+(G.shield?' 🛡':'')+(G.skills.magicshield?' 🔵'+(G.msCd>0?Math.ceil(G.msCd)+'s':'✓'):'')+(G.power?' 💥':'')+(G.leechT>0?' 🩸'+Math.ceil(G.leechT):'')+(G.paraT>0?' ⚡麻'+Math.ceil(G.paraT):'')+(G.grayT>0?' ☠粉'+Math.ceil(G.grayT):'')+(G.revive>0?' 💫×'+G.revive:'')+(G.curse>0?' ☠×'+G.curse:'');
   $('timeTxt').textContent=fmtTime(G.t);
   $('killTxt').textContent='击杀 '+G.kills;
   $('scoreTxt').textContent='积分 '+G.score;
@@ -1789,13 +1810,13 @@ function renderCharPanel(){
     ['暴击率',Math.round(8*G.gear.necklace)+'%'],['受伤减免',Math.round((1-takenMul()/(1+0.2*G.curse))*100)+'%'],
     ['冷却缩减',Math.round((1-cdMul())*100)+'%'],['移速',Math.round(moveSpeed())],
     ['拾取范围',Math.round(pickupR())],['热血修炼',G.cult>0?'★'+G.cult+' · 伤害+'+(2*G.cult)+'%':'无'],['恶魔契约',G.curse>0?'☠×'+G.curse:'无'],
-    ['复活戒指',G.revive>0?'💫×'+G.revive:'无'],['职业被动',G.cls==='warrior'?'受伤-20% · 伤害+25%':G.cls==='taoist'?'召唤与毒伤 ×'+summonMul().toFixed(2):'无（输出最高）']
+    ['复活戒指',G.revive>0?'💫×'+G.revive:'无'],['职业被动',G.cls==='warrior'?'受伤-20% · 伤害+25%':G.cls==='taoist'?'召唤与毒伤 ×'+summonMul().toFixed(2):'升级气血 +3/级 · 强身减半']
   ];
   const hexOn=HEX.filter(hx=>G.hex[hx.key]>0);
   if(hexOn.length)rows.push(['属性强化',hexOn.map(hx=>hx.name+'★'+G.hex[hx.key]).join(' · ')]);
   const petOn=PETS_LINE.filter(kd=>G.petCards[kd.kind]>0);
   if(petOn.length)rows.push(['召兽卡',petOn.map(kd=>kd.name+'★'+G.petCards[kd.kind]).join(' · ')]);
-  if(G.skills.magicshield)rows.push(['魔法盾',Math.ceil(G.mshield)+' / '+shieldMax()]);
+  if(G.skills.magicshield)rows.push(['魔法盾',G.msCd>0?'冷却 '+G.msCd.toFixed(1)+' 秒':'就绪 · 免疫下一次接触伤']);
   if(G.paraT>0)rows.push(['麻痹戒指',Math.ceil(G.paraT)+' 秒']);
   if(G.grayT>0)rows.push(['灰色毒粉',Math.ceil(G.grayT)+' 秒']);
   const rowsHtml=rows.map(([k,v])=>`<div class="atRow"><span>${k}</span><b>${v}</b></div>`).join('');
@@ -3321,19 +3342,19 @@ function pglow(x,y,r,rgb,a){
   ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
 }
 const PLAYER_BASE={
-  warrior:{pal:{o:'#241a12',h:'#3a2a1a',H:'#5c4426',k:'#b03a2e',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#8a5a3a',C:'#66412a',L:'#aa7a4e',u:'#3c2a18',U:'#d9a441',d:'#4e3a26',D:'#382a1a',b:'#6f4e2c',B:'#45301c'},rows:[
-    '.....ohho.......',
+  warrior:{pal:{o:'#241a12',h:'#3a2a1a',H:'#5c4426',k:'#b03a2e',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#8a5a3a',C:'#66412a',L:'#aa7a4e',u:'#3c2a18',U:'#d9a441',d:'#2e2620',D:'#1e1814',b:'#4a3a28',B:'#32261a'},rows:[
+    '....oooooo......',
     '....okkkko......',
-    '....osseSo......',
+    '....oseseo......',
     '.....osso.......',
     '......ss........',
-    '....occccco.....',
-    '...ocSScco......',
-    '...oLcsScso.....',
-    '...oLccCcso.....',
-    '...occCccko.....',
-    '...oCcccCSo.....',
-    '....oCCCo.......',
+    '....osssso......',
+    '...osSSsso......',
+    '...osSssSso.....',
+    '...osSssSso.....',
+    '...oSssssko.....',
+    '...oSssssSo.....',
+    '....odddo.......',
     '....ouUuo.......',
     '...odd.ddo......',
     '...odd.ddo......',
@@ -3346,14 +3367,14 @@ const PLAYER_BASE={
     '..oDd....dDo....',
     '..obb....bbo....',
     '.bBBb....bBBb...']},
-  mage:{pal:{o:'#1a1a24',h:'#2a2a3a',H:'#4a4a5e',k:'#7db8ff',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#5a6a8a',C:'#46536e',L:'#7585a5',u:'#2e3448',U:'#d9c26a',d:'#3a3448',D:'#2a2636',b:'#4a4258',B:'#332e40'},rows:[
-    '.....ohho.......',
+  mage:{pal:{o:'#1a1a24',h:'#2a2a3a',H:'#4a4a5e',k:'#7db8ff',Y:'#e8f0f8',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#3a6ab8',C:'#2a4a8a',L:'#6a9ae0',u:'#2e3448',U:'#d9c26a',d:'#2a3448',D:'#1e2636',b:'#4a4258',B:'#332e40'},rows:[
+    '....oooooo......',
     '....ohkkho......',
-    '....osseSo......',
+    '....oseseo......',
     '.....osso.......',
     '......ss........',
     '....occccco.....',
-    '...ocSScco......',
+    '...ocYYcco......',
     '...oLccccco.....',
     '...oLccCccco....',
     '...occCccCCo....',
@@ -3362,7 +3383,7 @@ const PLAYER_BASE={
     '....ouUuo.......',
     '...occccco......',
     '..ocCcccCco.....',
-    '..oCcccccCo.....',
+    '..oYYYYYYYo.....',
     '...odd.ddo......',
     '...oDd.dDo......',
     '...obb.bbo......',
@@ -3371,10 +3392,10 @@ const PLAYER_BASE={
     '..oDd....dDo....',
     '..obb....bbo....',
     '.bBBb....bBBb...']},
-  taoist:{pal:{o:'#181f18',h:'#2e2a34',H:'#4a4452',k:'#d4a017',Y:'#f2f0e8',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#6a7a5a',C:'#55624a',L:'#8a9a72',u:'#3a4030',U:'#d4a017',d:'#4a4a3a',D:'#36362a',b:'#5a5240',B:'#3e382c'},rows:[
-    '.....oUUo.......',
+  taoist:{pal:{o:'#181f18',h:'#2e2a34',H:'#4a4452',k:'#d4a017',Y:'#2a8a5a',s:'#ecc9a3',S:'#c9996b',e:'#1c1410',c:'#e8e8e0',C:'#c0c0b0',L:'#f8f8f0',u:'#2a8a5a',U:'#ffd166',d:'#3a4a3a',D:'#2a362a',b:'#5a5240',B:'#3e382c'},rows:[
+    '....oUUUUo......',
     '....ohUUho......',
-    '....osseSo......',
+    '....oseseo......',
     '.....osso.......',
     '......ss........',
     '....occccco.....',
@@ -3387,7 +3408,7 @@ const PLAYER_BASE={
     '....ouUuo.......',
     '...occccco......',
     '..ocCcccCco.....',
-    '..oCcccccCo.....',
+    '..oYYYYYYYo.....',
     '...odd.ddo......',
     '...oDd.dDo......',
     '...obb.bbo......',
@@ -4190,48 +4211,47 @@ function drawCharPreview(){
   }
   if(G.started){
     ctx.fillStyle='rgba(0,0,0,0.35)';
-    ctx.beginPath();ctx.ellipse(G.px,G.py+17,8,3,0,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.ellipse(G.px,G.py+28,13,5,0,0,TAU);ctx.fill();
     if(G.buffT>0||G.power){
       ctx.strokeStyle='rgba(255,209,102,0.7)';
       ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(G.px,G.py,18+Math.sin(G.t*8)*2,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.arc(G.px,G.py,30+Math.sin(G.t*8)*2.5,0,TAU);ctx.stroke();
       ctx.lineWidth=1;
     }
     if(G.shield){
       ctx.strokeStyle='rgba(126,232,208,0.75)';
       ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(G.px,G.py,16+Math.sin(G.t*6)*1.5,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.arc(G.px,G.py,27+Math.sin(G.t*6)*2,0,TAU);ctx.stroke();
       ctx.lineWidth=1;
     }
     if(G.invT>0){
       ctx.strokeStyle=`rgba(180,140,255,${0.45+0.2*Math.sin(G.t*8)})`;
       ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(G.px,G.py,19+Math.sin(G.t*8)*2,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.arc(G.px,G.py,32+Math.sin(G.t*8)*3,0,TAU);ctx.stroke();
       ctx.lineWidth=1;
     }
     if(G.leechT>0){
       ctx.strokeStyle=`rgba(255,77,106,${0.4+0.25*Math.sin(G.t*7)})`;
       ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(G.px,G.py,21,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.arc(G.px,G.py,35,0,TAU);ctx.stroke();
       ctx.lineWidth=1;
     }
     if(G.hideT>0)ctx.globalAlpha=0.45;
-    const ps=getPlayerPix(),psc=36/Math.max(ps.w,ps.h),pdw=ps.w*psc,pdh=ps.h*psc;
+    const ps=getPlayerPix(),psc=60/Math.max(ps.w,ps.h),pdw=ps.w*psc,pdh=ps.h*psc;
     const pfr=G.gait>0.3?Math.floor(G.stride/Math.PI)%2:0;
     const pbob=-Math.abs(Math.sin(G.stride))*1.1*G.gait;
     ctx.save();
     ctx.translate(G.px,G.py+pbob);
     if(G.face<0)ctx.scale(-1,1);
-    if(G.gear.armor>=3)pglow(0,2,16,CLS_GLOW[G.cls],0.10);
+    if(G.gear.armor>=3)pglow(0,3,27,CLS_GLOW[G.cls],0.10);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage((G.hurtFlash>0?ps.flash:ps.frames)[pfr],-pdw/2,-pdh/2,pdw,pdh);
     ctx.restore();
     ctx.globalAlpha=1;
-    if(G.mshield>0){
-      const mk=clamp(G.mshield/shieldMax(),0,1);
-      ctx.strokeStyle=`rgba(125,184,255,${0.2+0.45*mk})`;
+    if(G.skills.magicshield&&G.msCd<=0){
+      ctx.strokeStyle='rgba(125,184,255,0.65)';
       ctx.lineWidth=2;
-      ctx.beginPath();ctx.ellipse(G.px,G.py,15,19,0,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(G.px,G.py,25,32,0,0,TAU);ctx.stroke();
       ctx.lineWidth=1;
     }
   }
