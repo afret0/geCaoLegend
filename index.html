@@ -124,6 +124,7 @@ tr.me td{color:var(--rl);font-weight:bold}
   <div class="panel">
     <h1>割草传说</h1>
     <div class="sub">玛法大陆 · 肉鸽生存</div>
+    <div class="hint">目标：生存 45 分钟 且 击杀 ≥ 300</div>
     <input id="nameInput" type="text" maxlength="12" placeholder="侠客名号">
     <div id="clsRow"></div>
     <div id="bestLine" class="hint"></div>
@@ -180,8 +181,8 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.37';
-const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
+const VERSION='v1.0.38';
+const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
 const POISON_SPREAD_R=150;
@@ -303,13 +304,13 @@ const CLASSES={
 const CUR_CLASS=()=>CLASSES[G.cls];
 const clsGear=()=>CLASSES[G.cls].gear;
 const TIERS=[
-  {unlockAt:0,hp:14,speed:55,dmg:6,xp:1,radius:11,color:'#8a9a5b',names:['鸡','鹿']},
-  {unlockAt:30,hp:45,speed:65,dmg:9,xp:2,radius:13,color:'#b08d57',names:['稻草人','钉耙猫']},
-  {unlockAt:75,hp:90,speed:72,dmg:12,xp:3,radius:15,color:'#7d8f69',names:['半兽人','森林雪人']},
-  {unlockAt:130,hp:170,speed:80,dmg:16,xp:5,radius:17,color:'#6b7f8f',names:['骷髅战士','骷髅战将']},
-  {unlockAt:200,hp:300,speed:88,dmg:21,xp:8,radius:19,color:'#8f6b7d',names:['沃玛卫士','沃玛勇士']},
-  {unlockAt:290,hp:520,speed:95,dmg:27,xp:12,radius:21,color:'#a05a4a',names:['祖玛卫士','祖玛雕像']},
-  {unlockAt:400,hp:850,speed:105,dmg:34,xp:18,radius:23,color:'#c0392b',names:['赤月恶魔','双头金刚']},
+  {unlockAt:0,hp:14,speed:50,dmg:5,xp:1,radius:11,color:'#8a9a5b',names:['鸡','鹿']},
+  {unlockAt:30,hp:45,speed:58,dmg:8,xp:2,radius:13,color:'#b08d57',names:['稻草人','钉耙猫']},
+  {unlockAt:75,hp:90,speed:65,dmg:10,xp:3,radius:15,color:'#7d8f69',names:['半兽人','森林雪人']},
+  {unlockAt:130,hp:170,speed:72,dmg:14,xp:5,radius:17,color:'#6b7f8f',names:['骷髅战士','骷髅战将']},
+  {unlockAt:200,hp:300,speed:79,dmg:18,xp:8,radius:19,color:'#8f6b7d',names:['沃玛卫士','沃玛勇士']},
+  {unlockAt:290,hp:520,speed:86,dmg:23,xp:12,radius:21,color:'#a05a4a',names:['祖玛卫士','祖玛雕像']},
+  {unlockAt:400,hp:850,speed:94,dmg:29,xp:18,radius:23,color:'#c0392b',names:['赤月恶魔','双头金刚']},
   {unlockAt:1800,hp:1200,speed:110,dmg:40,xp:26,radius:24,color:'#5a8a4a',names:['蜈蚣','黑色恶蛆']},
   {unlockAt:1950,hp:1600,speed:116,dmg:46,xp:36,radius:25,color:'#8a6b3f',names:['牛魔战士','牛魔法师']},
   {unlockAt:2250,hp:2100,speed:122,dmg:52,xp:50,radius:26,color:'#a04a6a',names:['魔龙刀兵','魔龙巨蛾']}
@@ -1593,12 +1594,12 @@ function freshStart(){
   }
   startGame();
 }
-function gameOver(win){
+function gameOver(win,gateFail){
   G.state='over';
   G.score=G.kills*10+Math.floor(G.t)*5+G.bossKills*200+(win?1000:0);
   const{board,rank,entry}=submitScore();
-  $('overTitle').textContent=win?'🏆 通关！玛法大陆记住了你的名字':'💀 战死沙场';
-  $('overTitle').style.color=win?'var(--gold)':'var(--red)';
+  $('overTitle').textContent=win?'🏆 通关！玛法大陆记住了你的名字':gateFail?`⏳ 存活 45 分钟 · 击杀 ${G.kills}/${WIN_KILLS} 未达标`:'💀 战死沙场';
+  $('overTitle').style.color=win?'var(--gold)':gateFail?'var(--rl)':'var(--red)';
   $('overStats').innerHTML=[
     ['职业',CUR_CLASS().name],['积分',G.score],['击杀',G.kills],['存活',fmtTime(G.t)],['BOSS',G.bossKills],['等级','Lv.'+G.level]
   ].map(([k,v])=>`<div class="st"><span class="v">${v}</span><span class="k">${k}</span></div>`).join('');
@@ -1948,7 +1949,7 @@ function update(dt){
   }
   G.bannerT=Math.max(0,G.bannerT-dt);
   G.score=G.kills*10+Math.floor(G.t)*5+G.bossKills*200;
-  if(G.t>=WIN_TIME){gameOver(true);return}
+  if(G.t>=WIN_TIME){gameOver(G.kills>=WIN_KILLS,G.kills<WIN_KILLS);return}
   G.hudCd-=dt;
   if(G.hudCd<=0){G.hudCd=0.1;refreshHud()}
 }
@@ -1958,7 +1959,7 @@ function refreshHud(){
   $('xpBar').style.width=clamp(G.xp/G.xpNext*100,0,100)+'%';
   $('lvTxt').textContent='Lv.'+G.level+' '+CUR_CLASS().icon+(G.buffT>0?' ⚡':'')+(G.shield?' 🛡':'')+(G.skills.magicshield?' 🔵'+(G.msCd>0?Math.ceil(G.msCd)+'s':'✓'):'')+(G.power?' 💥':'')+(G.leechT>0?' 🩸'+Math.ceil(G.leechT):'')+(G.paraT>0?' ⚡麻'+Math.ceil(G.paraT):'')+(G.grayT>0?' ☠粉'+Math.ceil(G.grayT):'')+(G.revive>0?' 💫×'+G.revive:'')+(G.curse>0?' ☠×'+G.curse:'');
   $('timeTxt').textContent=fmtTime(G.t);
-  $('killTxt').textContent='击杀 '+G.kills;
+  $('killTxt').textContent='击杀 '+G.kills+(G.kills<WIN_KILLS?' / '+WIN_KILLS:' ✓');
   $('scoreTxt').textContent='积分 '+G.score;
 }
 function refreshBuildBar(){
