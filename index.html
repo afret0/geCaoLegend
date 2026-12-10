@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.10';
+const VERSION='v1.0.11';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -2906,7 +2906,7 @@ function artPlayer(q){
     ctx.strokeStyle=mc(g.armor>=3?'#ffd166':'#d4a017');ctx.lineWidth=1.2;
     ctx.beginPath();ctx.moveTo(-5,-3+bob);ctx.lineTo(5,-3+bob);ctx.moveTo(-5.5,1+bob);ctx.lineTo(5.5,1+bob);ctx.stroke();
   }
-  if(g.armor>=3)mglow(0,bob,11,CLS_GLOW[cls],0.08);
+  if(g.armor>=3)pglow(0,bob,11,CLS_GLOW[cls],0.08);
   if(cls==='warrior'&&g.armor>0){
     ctx.fillStyle=mc(shade(armor,0.2));
     ctx.beginPath();ctx.ellipse(-5.5,-4+bob,2.6,2,0,0,TAU);ctx.fill();
@@ -2935,7 +2935,7 @@ function artPlayer(q){
     ctx.fillStyle=mc('#3a5a9a');
     ctx.beginPath();ctx.moveTo(-5.5,-15+bob);ctx.lineTo(f*1,-24+bob);ctx.lineTo(5.5,-15+bob);ctx.closePath();ctx.fill();
     ctx.fillRect(-6,-15.5+bob,12,1.8);
-    if(g.armor>=2)mglow(f*1,-24+bob,3,'125,184,255',0.15);
+    if(g.armor>=2)pglow(f*1,-24+bob,3,'125,184,255',0.15);
   }else{
     ctx.fillStyle=mc('#2a3a2c');
     ctx.beginPath();ctx.arc(0,-15+bob,4.6,Math.PI,0);ctx.fill();
@@ -2951,7 +2951,7 @@ function artPlayer(q){
     ctx.strokeStyle=mc('#c0392b');ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(0,-2.5);ctx.lineTo(0,2.5);ctx.stroke();
     ctx.restore();
-    if(g.slot6>=3)mglow(-f*9,-4+bob,6,'255,220,120',0.12);
+    if(g.slot6>=3)pglow(-f*9,-4+bob,6,'255,220,120',0.12);
   }
   const helm=cls==='warrior'&&g.slot6>0;
   const ey=helm?-11.9:-13.5,ex1=helm?1.9:1.2,ex2=helm?3.8:3.4;
@@ -2993,16 +2993,16 @@ function artPlayer(q){
       ctx.beginPath();ctx.moveTo(3,-1);ctx.quadraticCurveTo(10,-7,16,-7);ctx.stroke();
       ctx.strokeStyle=mc('#8a6d3b');ctx.lineWidth=2.2;
       ctx.beginPath();ctx.moveTo(-3,3);ctx.lineTo(2,-2);ctx.stroke();
-      mglow(12,-7,7,'255,120,60',0.14);
+      pglow(12,-7,7,'255,120,60',0.14);
     }
   }else if(cls==='mage'){
     const sc=['#8a5a3a','#a03a4a','#e8e0c8','#d0c0f0'][wl];
     ctx.strokeStyle=mc(sc);ctx.lineWidth=wl>=2?2.4:2;
     ctx.beginPath();ctx.moveTo(0,3);ctx.lineTo(2,-12);ctx.stroke();
     if(wl===0)mci(2,-12,1.6,'#b8860b');
-    else if(wl===1){mci(2,-13,2.2,'#ff4d6a');mglow(2,-13,4,'255,77,106',0.15)}
-    else if(wl===2){mci(2,-13,2.6,'#7db8ff');ctx.strokeStyle=mc('#e8e0c8');ctx.lineWidth=1;ctx.beginPath();ctx.arc(2,-13,3.6,0,TAU);ctx.stroke();mglow(2,-13,5,'125,184,255',0.15)}
-    else{mci(2,-14,3,'#b48cff');mglow(2,-14,7,'180,140,255',0.2);ctx.strokeStyle=mc('#e8dcc0');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-1,-11);ctx.lineTo(5,-17);ctx.stroke()}
+    else if(wl===1){mci(2,-13,2.2,'#ff4d6a');pglow(2,-13,4,'255,77,106',0.15)}
+    else if(wl===2){mci(2,-13,2.6,'#7db8ff');ctx.strokeStyle=mc('#e8e0c8');ctx.lineWidth=1;ctx.beginPath();ctx.arc(2,-13,3.6,0,TAU);ctx.stroke();pglow(2,-13,5,'125,184,255',0.15)}
+    else{mci(2,-14,3,'#b48cff');pglow(2,-14,7,'180,140,255',0.2);ctx.strokeStyle=mc('#e8dcc0');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-1,-11);ctx.lineTo(5,-17);ctx.stroke()}
   }else{
     if(wl===0){
       ctx.strokeStyle=mc('#b8a878');ctx.lineWidth=1.8;
@@ -3023,7 +3023,7 @@ function artPlayer(q){
       ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,10,-1.5,-0.2);ctx.closePath();ctx.fill();
       ctx.strokeStyle=mc('#8fd6a0');ctx.lineWidth=1;
       for(let i=0;i<4;i++){const a=-1.4+i*0.35;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9);ctx.stroke()}
-      mglow(5,-6,6,'143,214,160',0.12);
+      pglow(5,-6,6,'143,214,160',0.12);
     }
   }
   if(g.ring>0)mci(0.5,0.5,1,['#c0c8d0','#d4a017','#f0d890','#ffe8a0'][g.ring-1]);
@@ -3033,7 +3033,7 @@ function artPlayer(q){
     ctx.strokeStyle=mc('#8a8a8a');ctx.lineWidth=0.8;
     ctx.beginPath();ctx.moveTo(-2.5,-6+bob);ctx.lineTo(0,-3.5+bob);ctx.lineTo(2.5,-6+bob);ctx.stroke();
     mci(0,-3+bob,1.4,nc);
-    if(g.necklace>=3)mglow(0,-3+bob,3.5,'255,220,140',0.12);
+    if(g.necklace>=3)pglow(0,-3+bob,3.5,'255,220,140',0.12);
   }
 }
 function drawCharPreview(){
