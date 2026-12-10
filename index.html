@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.20';
+const VERSION='v1.0.21';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -1041,9 +1041,10 @@ function gainXp(v){
   if(G.pendingLevelUps>0&&G.state==='play')openCards();
 }
 function choiceKey(c){return c.kind+':'+(c.skill||c.gear||c.hex||c.pet||'')}
-function rollChoices(avoid,noSkills){
+function isSkillCard(c){return c.kind==='new'||c.kind==='up'}
+function rollChoices(avoid,skillCap){
   const cands=[];
-  if(!noSkills)for(const id in SKILLS){
+  for(const id in SKILLS){
     const lv=G.skills[id]||0,s=SKILLS[id];
     if(s.cls!==G.cls)continue;
     if(s.chapter&&G.t<CHAPTER_AT)continue;
@@ -1072,6 +1073,7 @@ function rollChoices(avoid,noSkills){
   if(avoid&&avoid.length){
     const keys=new Set(avoid.map(choiceKey));
     pool=cands.filter(c=>!keys.has(choiceKey(c.c)));
+    if(skillCap<1)pool=pool.filter(x=>!isSkillCard(x.c));
     const picks=[];
     if(pool.length){
       let total=0;for(const c of pool)total+=c.w;
@@ -1081,7 +1083,7 @@ function rollChoices(avoid,noSkills){
     }
     return picks;
   }
-  if(!G.firstUpDone&&!noSkills&&G.cls==='taoist'){
+  if(!G.firstUpDone&&!G.cardChest&&G.cls==='taoist'){
     G.firstUpDone=true;
     const si=cands.findIndex(x=>x.c.kind==='new'&&x.c.skill==='skeleton');
     if(si>=0){
@@ -1103,12 +1105,14 @@ function rollChoices(avoid,noSkills){
     return nonCurse.map(c=>c.c);
   }
   const picks=[];
+  let skillN=0;
   while(picks.length<3&&pool.length){
     let total=0;for(const c of pool)total+=c.w;
     let r=Math.random()*total,idx=0;
     for(let i=0;i<pool.length;i++){r-=pool[i].w;if(r<=0){idx=i;break}}
     picks.push(pool[idx].c);
-    pool.splice(idx,1);
+    const got=pool.splice(idx,1)[0];
+    if(isSkillCard(got.c)&&++skillN>=skillCap)pool=pool.filter(x=>!isSkillCard(x.c));
   }
   return picks;
 }
@@ -1142,7 +1146,7 @@ function updateRerollBtns(){
 }
 function openCards(fromChest){
   G.cardChest=!!fromChest;
-  const cs=rollChoices(null,G.cardChest);
+  const cs=rollChoices(null,G.cardChest?1:Infinity);
   if(!cs.length){
     console.info('skip, 卡池已抽满跳过选卡, level: '+G.level+', 剩余连升: '+G.pendingLevelUps);
     G.pendingLevelUps=0;G.choices=null;
@@ -1169,7 +1173,13 @@ function openCards(fromChest){
 }
 function rerollCard(i){
   if(G.state!=='levelup'||!G.choices||!G.choices[i]||G.rerollLeft<=0)return;
-  const next=rollChoices(G.choices,G.cardChest);
+  let cap=Infinity;
+  if(G.cardChest){
+    let s=0;
+    for(let k=0;k<G.choices.length;k++)if(k!==i&&isSkillCard(G.choices[k]))s++;
+    cap=2-s;
+  }
+  const next=rollChoices(G.choices,cap);
   if(!next.length){
     console.info('skip, 单卡刷新无候选, 保留原卡不扣次数, 位置: '+i+', 剩余: '+G.rerollLeft);
     $('cardHint').innerHTML='点击卡牌或按 1 / 2 / 3 · <span style="color:var(--gold)">卡池无其它候选 · 未消耗刷新</span>';
