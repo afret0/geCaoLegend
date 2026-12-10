@@ -147,7 +147,7 @@ const SKILLS={
   heal:{name:'治愈术',desc:'持续回复气血',rarity:'c'},
   chain:{name:'地狱雷光',desc:'闪电在怪物之间弹射',rarity:'e'},
   flameblade:{name:'烈火剑法',desc:'蓄烈火于剑，劈斩正面扇形敌人',rarity:'e'},
-  laser:{name:'疾光电影',desc:'瞬发贯穿光束，洞穿直线上的敌人',rarity:'r'}
+  laser:{name:'疾光电影',desc:'瞬发贯穿雷光，洞穿直线上的敌人',rarity:'r'}
 };
 const MAX_SKILL_LV=5;
 const SKILL_LV_TXT={
@@ -325,6 +325,43 @@ function spawnChain(x1,y1,x2,y2){
   const e=alloc(effects);if(!e)return;
   e.alive=true;e.x=x1;e.y=y1;e.x2=x2;e.y2=y2;e.kind='chain';e.color='#bfe3ff';e.life=e.maxLife=0.26;
   spawnParts(x2,y2,'#cfe8ff',2);
+}
+function strokeJag(x1,y1,x2,y2,k,amp,forks){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+  const segs=Math.max(3,Math.round(len/26));
+  ctx.beginPath();ctx.moveTo(x1,y1);
+  for(let i=1;i<segs;i++){
+    const t=i/segs,off=rand(-amp,amp)*(0.35+0.65*Math.sin(t*Math.PI));
+    ctx.lineTo(x1+dx*t+nx*off,y1+dy*t+ny*off);
+  }
+  ctx.lineTo(x2,y2);
+  ctx.strokeStyle='#7db8ff';
+  ctx.globalAlpha=k*0.22;
+  ctx.lineWidth=10;
+  ctx.stroke();
+  ctx.strokeStyle='#cfe6ff';
+  ctx.globalAlpha=k*0.5;
+  ctx.lineWidth=4.5;
+  ctx.stroke();
+  ctx.strokeStyle='#eaf4ff';
+  ctx.globalAlpha=k*0.75;
+  ctx.lineWidth=2;
+  ctx.stroke();
+  if(forks){
+    ctx.strokeStyle='#cfe6ff';
+    ctx.lineWidth=1.5;
+    ctx.globalAlpha=k*0.5;
+    for(let i=0;i<forks;i++){
+      const t=rand(0.15,0.85),bx=x1+dx*t,by=y1+dy*t;
+      const ba=Math.atan2(dy,dx)+rand(-1.2,1.2)+(Math.random()<0.5?Math.PI:0),bl=rand(10,22);
+      ctx.beginPath();
+      ctx.moveTo(bx,by);
+      ctx.lineTo(bx+Math.cos(ba)*bl*0.5+rand(-3,3),by+Math.sin(ba)*bl*0.5+rand(-3,3));
+      ctx.lineTo(bx+Math.cos(ba)*bl,by+Math.sin(ba)*bl);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;ctx.lineWidth=1;
 }
 function freeEnemySlot(){
   let e=alloc(enemies);
@@ -2570,23 +2607,7 @@ function render(){
       ctx.stroke();
       ctx.globalAlpha=1;ctx.lineWidth=1;
     }else if(e.kind==='chain'){
-      ctx.beginPath();
-      ctx.moveTo(e.x,e.y);
-      const segs=3;
-      for(let i=1;i<segs;i++){
-        const t=i/segs;
-        ctx.lineTo(e.x+(e.x2-e.x)*t+rand(-7,7),e.y+(e.y2-e.y)*t+rand(-7,7));
-      }
-      ctx.lineTo(e.x2,e.y2);
-      ctx.strokeStyle='#7db8ff';
-      ctx.globalAlpha=k*0.25;
-      ctx.lineWidth=5;
-      ctx.stroke();
-      ctx.strokeStyle='#eaf4ff';
-      ctx.globalAlpha=k*0.8;
-      ctx.lineWidth=2;
-      ctx.stroke();
-      ctx.globalAlpha=1;ctx.lineWidth=1;
+      strokeJag(e.x,e.y,e.x2,e.y2,k,8,2);
     }else if(e.kind==='mwarn'){
       const fade=k<0.25?k/0.25:1;
       ctx.strokeStyle=e.color;
@@ -2709,15 +2730,7 @@ function render(){
       ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,e.r1,e.r0-0.9,e.r0+0.9);ctx.closePath();ctx.fill();
       ctx.globalAlpha=1;ctx.lineWidth=1;
     }else if(e.kind==='beam'){
-      ctx.globalAlpha=k*0.32;
-      ctx.strokeStyle=e.color;
-      ctx.lineWidth=12;
-      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x2,e.y2);ctx.stroke();
-      ctx.globalAlpha=k*0.8;
-      ctx.strokeStyle='#eaf6ff';
-      ctx.lineWidth=3.5;
-      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x2,e.y2);ctx.stroke();
-      ctx.globalAlpha=1;ctx.lineWidth=1;
+      strokeJag(e.x,e.y,e.x2,e.y2,k,9,3);
     }
   }
   for(const p of parts){
