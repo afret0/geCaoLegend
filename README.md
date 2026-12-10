@@ -4,6 +4,7 @@
 
 ## 怎么玩
 
+- 在线试玩（每次改动后自动发布最新包）：**https://tool.kekeyuyin.com/gecaolegend/**
 - 直接用浏览器打开 `index.html`，或手机浏览器打开、App 内 WebView `loadUrl` 加载均可。
 - 电脑：WASD / 方向键移动，`P` 暂停，升级按 `1/2/3` 选卡；手机：按住屏幕拖动即虚拟摇杆。
 - 技能全自动释放，只管走位；**活过 30 分钟即通关**。
@@ -31,3 +32,4 @@ python3 -m http.server 8000
 - 原生 Canvas 2D + requestAnimationFrame，无任何框架与外部资源；音效为 WebAudio 实时合成，可静音。
 - 对象池复用怪物/弹体/经验珠/区域/粒子/飘字/特效，长局稳定不涨内存。
 - 支持窗口任意缩放与 HiDPI（devicePixelRatio）。
+- 以 http(s) 部署时，点「开始 / 再来一局」会带时间戳强制刷新并自动进入（`?t=…&go=1` 瞬态参数），确保测试人员始终拿到最新包；`file://` 与 WebView 不受影响，游戏本体依旧零网络请求。

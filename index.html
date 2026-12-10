@@ -19,6 +19,8 @@ h1{font-size:clamp(26px,6vw,40px);color:var(--gold);letter-spacing:6px;text-shad
 .sub{color:var(--dim);font-size:13px;letter-spacing:2px}
 .btn{background:#241c12;border:1px solid var(--line);color:var(--gold);border-radius:8px;padding:10px 22px;font-size:16px;letter-spacing:2px;cursor:pointer;min-height:44px}
 .btn:hover{background:#2e2416;border-color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:disabled:hover{background:#241c12;border-color:var(--line)}
 .btn.primary{background:#3a2c17;border-color:var(--gold);font-size:18px;padding:12px 34px}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 input[type=text]{background:#141009;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:9px 12px;font-size:15px;width:200px;text-align:center;outline:none}
@@ -91,6 +93,7 @@ tr.me td{color:var(--rl);font-weight:bold}
 <div id="cards" class="overlay hidden">
   <div id="cardTitle"></div>
   <div id="cardRow"></div>
+  <button id="rerollBtn" class="btn" type="button">🔄 免费刷新 ×1</button>
   <div class="hint">点击卡牌或按 1 / 2 / 3</div>
 </div>
 <div id="pauseOv" class="overlay hidden">
@@ -236,7 +239,7 @@ const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0}));
 const parts=mkPool(320,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,color:'',r:0}));
 const texts=mkPool(90,()=>({x:0,y:0,txt:'',life:0,color:'',size:0}));
-const effects=mkPool(48,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:'',color:''}));
+const effects=mkPool(64,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:'',color:''}));
 const pets=[];
 const G={
   state:'menu',t:0,kills:0,bossKills:0,score:0,
@@ -246,7 +249,7 @@ const G={
   bladeAngle:0,bladePos:[],
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,
   banner:'',bannerT:0,
-  pendingLevelUps:0,choices:null,
+  pendingLevelUps:0,choices:null,rerollLeft:0,
   joy:{active:false,id:-1,ax:0,ay:0,dx:0,dy:0},
   keys:{},hudCd:0,started:false
 };
@@ -499,14 +502,14 @@ function castSkill(id){
     }
     case 'icenova':{
       const r=110+12*lv;
-      spawnEffect(G.px,G.py,0,r,0.45,'flash','#7db8ff');
-      spawnEffect(G.px,G.py,20,r,0.45,'ring','#9bd4ff');
-      spawnEffect(G.px,G.py,10,r*0.65,0.32,'ring','#dff2ff');
-      spawnParts(G.px,G.py,'#bfe3ff',10);
+      spawnEffect(G.px,G.py,0,r,0.5,'ice','#9bd4ff');
+      spawnEffect(G.px,G.py,10,r*0.7,0.32,'ring','#dff2ff');
+      spawnParts(G.px,G.py,'#bfe3ff',12);
       for(const e of enemies){
         if(!e.alive)continue;
         if(Math.hypot(e.x-G.px,e.y-G.py)<r+e.r){
           e.slowT=1.5+0.2*lv;
+          if(inView(e))spawnEffect(e.x,e.y,0,e.r+13,0.4,'shards','#bfe3ff');
           damageEnemy(e,(12+5*lv)*mul);
         }
       }
@@ -534,7 +537,13 @@ function castSkill(id){
 function syncPets(){
   const lv=G.skills.skeleton||0;
   const want=lv?1+Math.floor(lv/2):0;
-  while(pets.length<want)pets.push({x:G.px+rand(-30,30),y:G.py+rand(-30,30),cd:0});
+  while(pets.length<want){
+    const p={x:G.px+rand(-30,30),y:G.py+rand(-30,30),cd:0,ph:Math.random()*TAU,face:1,lunge:0,born:0.35};
+    pets.push(p);
+    spawnEffect(p.x,p.y,0,26,0.4,'ring','#9fe8c8');
+    spawnEffect(p.x,p.y,0,18,0.3,'flash','#9fe8c8');
+    spawnParts(p.x,p.y,'#9fe8c8',8);
+  }
   while(pets.length>want)pets.pop();
 }
 function updatePets(dt){
@@ -542,13 +551,22 @@ function updatePets(dt){
   const dmg=(10+5*lv)*dmgMul();
   for(const p of pets){
     p.cd-=dt;
+    p.lunge=Math.max(0,p.lunge-dt);
+    p.born=Math.max(0,p.born-dt);
     const tgt=nearestEnemy(p.x,p.y,420);
     let tx,ty;
     if(tgt){tx=tgt.x;ty=tgt.y}else{tx=G.px+24;ty=G.py+24}
     const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
     const stop=tgt?tgt.r+10:14;
-    if(d>stop){p.x+=dx/d*175*dt;p.y+=dy/d*175*dt}
-    if(tgt&&d<tgt.r+16&&p.cd<=0){damageEnemy(tgt,dmg);p.cd=0.7}
+    if(d>stop){p.x+=dx/d*175*dt;p.y+=dy/d*175*dt;p.face=dx<0?-1:1}
+    if(tgt&&d<tgt.r+16&&p.cd<=0){
+      p.face=tgt.x<p.x?-1:1;
+      p.lunge=0.2;
+      spawnEffect(tgt.x,tgt.y,4,tgt.r+9,0.22,'ring','#9fe8c8');
+      spawnParts(tgt.x,tgt.y,'#cfe8d8',4);
+      damageEnemy(tgt,dmg);
+      p.cd=0.7;
+    }
   }
 }
 function updateBlade(dt){
@@ -575,7 +593,8 @@ function gainXp(v){
   }
   if(G.pendingLevelUps>0&&G.state==='play')openCards();
 }
-function rollChoices(){
+function choiceKey(c){return c.kind+':'+(c.skill||c.gear||'')}
+function rollChoices(avoid){
   const cands=[];
   for(const id in SKILLS){
     const lv=G.skills[id]||0,s=SKILLS[id];
@@ -591,20 +610,26 @@ function rollChoices(){
   }
   cands.push({w:45,c:{kind:'heal',title:'金创药',sub:'立即回复 30% 气血',rarity:'c'}});
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:'全部伤害 +25% · 受到伤害 +20%（最多 3 层）',rarity:'e'}});
+  let pool=cands;
+  if(avoid&&avoid.length){
+    const keys=new Set(avoid.map(choiceKey));
+    const filtered=cands.filter(c=>!keys.has(choiceKey(c.c)));
+    if(filtered.length){
+      pool=filtered;
+      if(filtered.length<3)console.info('skip, 刷新避开上一轮后候选不足, 剩几张给几张, 剩余: '+filtered.length);
+    }else console.info('skip, 刷新避开上一轮后无候选, 退回普通随机, 原候选: '+cands.length);
+  }
   const picks=[];
-  while(picks.length<3&&cands.length){
-    let total=0;for(const c of cands)total+=c.w;
+  while(picks.length<3&&pool.length){
+    let total=0;for(const c of pool)total+=c.w;
     let r=Math.random()*total,idx=0;
-    for(let i=0;i<cands.length;i++){r-=cands[i].w;if(r<=0){idx=i;break}}
-    picks.push(cands[idx].c);
-    cands.splice(idx,1);
+    for(let i=0;i<pool.length;i++){r-=pool[i].w;if(r<=0){idx=i;break}}
+    picks.push(pool[idx].c);
+    pool.splice(idx,1);
   }
   return picks;
 }
-function openCards(){
-  G.state='levelup';
-  G.choices=rollChoices();
-  $('cardTitle').textContent=`升级了！Lv.${G.level} — 抽一张宝物卡`;
+function renderChoices(){
   const row=$('cardRow');
   row.innerHTML='';
   G.choices.forEach((c,i)=>{
@@ -615,8 +640,29 @@ function openCards(){
     d.addEventListener('click',()=>pickCard(i));
     row.appendChild(d);
   });
+}
+function updateRerollBtn(){
+  const b=$('rerollBtn');
+  b.disabled=G.rerollLeft<=0;
+  b.textContent=G.rerollLeft>0?`🔄 免费刷新 ×${G.rerollLeft}`:'🔄 刷新已用完';
+}
+function openCards(){
+  G.state='levelup';
+  G.rerollLeft=1;
+  G.choices=rollChoices();
+  $('cardTitle').textContent=`升级了！Lv.${G.level} — 抽一张宝物卡`;
+  renderChoices();
+  updateRerollBtn();
   $('cards').classList.remove('hidden');
   sfx('level');
+}
+function rerollCards(){
+  if(G.state!=='levelup'||!G.choices||G.rerollLeft<=0)return;
+  G.rerollLeft--;
+  G.choices=rollChoices(G.choices);
+  renderChoices();
+  updateRerollBtn();
+  sfx('card');
 }
 function pickCard(i){
   if(G.state!=='levelup'||!G.choices||!G.choices[i])return;
@@ -642,7 +688,7 @@ function resetGame(){
   G.skills={fireball:1};G.gear={weapon:0,staff:0,bracelet:0,necklace:0,armor:0};G.cd={};G.curse=0;
   G.bladeAngle=0;G.bladePos.length=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;
-  G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;
+  G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;
   G.joy.active=false;G.keys={};G.hudCd=0;
   for(const p of [enemies,projs,orbs,zones,parts,texts,effects])for(const o of p)o.alive=false;
   pets.length=0;
@@ -692,6 +738,15 @@ function startGame(){
   $('hud').classList.remove('hidden');
   banner('⚔ 活下去！活过 30 分钟即通关');
   console.info('recv, 开局, name: '+playerName());
+}
+function freshStart(){
+  if(location.protocol==='http:'||location.protocol==='https:'){
+    const n=$('nameInput').value.trim().slice(0,12);
+    if(n)LS.set('gcl_name',n);
+    location.replace(location.pathname+'?t='+Date.now()+'&go=1');
+    return;
+  }
+  startGame();
 }
 function gameOver(win){
   G.state='over';
@@ -901,6 +956,16 @@ function refreshHud(){
   $('scoreTxt').textContent='积分 '+G.score;
 }
 function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=(h^(h>>13))*1274126177|0;return (h^(h>>16))>>>0}
+function iceRim(x,y,r,rot){
+  ctx.beginPath();
+  for(let i=0;i<=14;i++){
+    const a=rot+i*TAU/14;
+    const rr=i%2?r*0.84:r;
+    const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+}
 function render(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle='#171310';
@@ -993,6 +1058,8 @@ function render(){
       }
     }
     if(e.slowT>0){
+      ctx.fillStyle='rgba(155,212,255,0.22)';
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,TAU);ctx.fill();
       ctx.strokeStyle='rgba(155,212,255,0.8)';
       ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,TAU);ctx.stroke();
@@ -1020,11 +1087,53 @@ function render(){
     }
   }
   for(const p of pets){
+    const lv=G.skills.skeleton||1;
+    const sc=(1+(lv-1)*0.06)*(p.born>0?1-p.born/0.35:1);
+    const lg=p.lunge/0.2;
+    const bob=Math.sin(G.t*7+p.ph)*1.6;
+    const step=Math.sin(G.t*9+p.ph)*2;
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.beginPath();ctx.ellipse(p.x,p.y+12,7*sc,2.6*sc,0,0,TAU);ctx.fill();
+    ctx.save();
+    ctx.translate(p.x+p.face*5*lg,p.y+bob);
+    ctx.scale(sc,sc);
+    ctx.strokeStyle='rgba(159,232,200,0.35)';
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,1,12+Math.sin(G.t*5+p.ph)*1.5,0,TAU);ctx.stroke();
+    ctx.fillStyle='rgba(159,232,200,0.07)';
+    ctx.beginPath();ctx.arc(0,1,12,0,TAU);ctx.fill();
+    ctx.strokeStyle='#e8e0c8';
     ctx.fillStyle='#e8e0c8';
-    ctx.beginPath();ctx.arc(p.x,p.y,8,0,TAU);ctx.fill();
-    ctx.fillStyle='#1a140e';
-    ctx.beginPath();ctx.arc(p.x-3,p.y-2,1.6,0,TAU);ctx.fill();
-    ctx.beginPath();ctx.arc(p.x+3,p.y-2,1.6,0,TAU);ctx.fill();
+    ctx.lineCap='round';
+    ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-2,7);ctx.lineTo(-3,11+step);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(2,7);ctx.lineTo(3,11-step);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,7);ctx.stroke();
+    ctx.lineWidth=1.5;
+    for(let i=0;i<3;i++){
+      ctx.beginPath();ctx.moveTo(-3.5,2+i*2);ctx.lineTo(3.5,2+i*2);ctx.stroke();
+    }
+    ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-3.5,2);ctx.lineTo(-6,6-step*0.5);ctx.stroke();
+    const hx=p.face*(6+4*lg),hy=5-7*lg;
+    ctx.beginPath();ctx.moveTo(p.face*3.5,2);ctx.lineTo(hx,hy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+p.face*4,hy-3);ctx.stroke();
+    ctx.beginPath();ctx.arc(hx+p.face*4.5,hy-3.5,2.2,0,TAU);ctx.fill();
+    ctx.fillRect(-2.5,6.5,5,2);
+    ctx.beginPath();ctx.arc(0,-5,5.5,0,TAU);ctx.fill();
+    ctx.fillRect(-3,-1.5,6,3);
+    ctx.fillStyle='#101418';
+    ctx.beginPath();ctx.arc(-2.2,-5.5,1.8,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(2.2,-5.5,1.8,0,TAU);ctx.fill();
+    ctx.fillRect(-0.7,-3.6,1.4,1.6);
+    const gl=0.7+0.3*Math.sin(G.t*6+p.ph);
+    ctx.fillStyle=`rgba(125,255,207,${0.35*gl})`;
+    ctx.beginPath();ctx.arc(-2.2,-5.5,2.6,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(2.2,-5.5,2.6,0,TAU);ctx.fill();
+    ctx.fillStyle=`rgba(125,255,207,${gl})`;
+    ctx.beginPath();ctx.arc(-2.2,-5.5,0.9,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(2.2,-5.5,0.9,0,TAU);ctx.fill();
+    ctx.restore();
   }
   for(const p of projs){
     if(!p.alive)continue;
@@ -1125,6 +1234,61 @@ function render(){
       ctx.globalAlpha=k*0.28;
       ctx.beginPath();ctx.arc(e.x,e.y,r,0,TAU);ctx.fill();
       ctx.globalAlpha=1;
+    }else if(e.kind==='ice'){
+      const rr=e.r1*(1-k*k);
+      const rot=G.t*0.8+e.x*0.01;
+      ctx.globalAlpha=k*0.18;
+      ctx.fillStyle='#7db8ff';
+      ctx.beginPath();ctx.arc(e.x,e.y,rr,0,TAU);ctx.fill();
+      ctx.globalAlpha=k*0.25;
+      ctx.fillStyle='#dff2ff';
+      ctx.beginPath();ctx.arc(e.x,e.y,rr*0.62,0,TAU);ctx.fill();
+      ctx.globalAlpha=k*0.35;
+      ctx.strokeStyle='#7db8ff';
+      ctx.lineWidth=6;
+      iceRim(e.x,e.y,rr,rot);
+      ctx.stroke();
+      ctx.globalAlpha=k;
+      ctx.strokeStyle='#dff2ff';
+      ctx.lineWidth=2.5;
+      iceRim(e.x,e.y,rr,rot);
+      ctx.stroke();
+      for(let i=0;i<8;i++){
+        const a=rot+i*TAU/8;
+        const ca=Math.cos(a),sa=Math.sin(a);
+        const w=rr*0.09;
+        ctx.globalAlpha=k*0.9;
+        ctx.fillStyle='#bfe3ff';
+        ctx.beginPath();
+        ctx.moveTo(e.x+ca*rr*0.3,e.y+sa*rr*0.3);
+        ctx.lineTo(e.x+ca*rr*0.66-sa*w,e.y+sa*rr*0.66+ca*w);
+        ctx.lineTo(e.x+ca*rr*1.02,e.y+sa*rr*1.02);
+        ctx.lineTo(e.x+ca*rr*0.66+sa*w,e.y+sa*rr*0.66-ca*w);
+        ctx.closePath();ctx.fill();
+      }
+      ctx.globalAlpha=k*k*0.6;
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(e.x,e.y,rr*0.22,0,TAU);ctx.fill();
+      ctx.globalAlpha=1;ctx.lineWidth=1;
+    }else if(e.kind==='shards'){
+      const rot=e.x*0.13;
+      const len=e.r1*(1-k*0.5);
+      ctx.fillStyle=e.color;
+      for(let i=0;i<5;i++){
+        const a=rot+i*TAU/5;
+        const ca=Math.cos(a),sa=Math.sin(a);
+        const base=e.r1*0.2,w=2.6;
+        ctx.globalAlpha=k*0.9;
+        ctx.beginPath();
+        ctx.moveTo(e.x+ca*base,e.y+sa*base);
+        ctx.lineTo(e.x+ca*len*0.55-sa*w,e.y+sa*len*0.55+ca*w);
+        ctx.lineTo(e.x+ca*len,e.y+sa*len);
+        ctx.lineTo(e.x+ca*len*0.55+sa*w,e.y+sa*len*0.55-ca*w);
+        ctx.closePath();ctx.fill();
+      }
+      ctx.globalAlpha=k*0.3;
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r1*0.45,0,TAU);ctx.fill();
+      ctx.globalAlpha=1;
     }
   }
   for(const p of parts){
@@ -1179,7 +1343,7 @@ window.addEventListener('keydown',e=>{
     else if(G.state==='pause')setPause(false);
     return;
   }
-  if(key==='enter'&&G.state==='menu'){startGame();return}
+  if(key==='enter'&&G.state==='menu'){freshStart();return}
   G.keys[key]=true;
 });
 window.addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
@@ -1211,19 +1375,26 @@ cv.addEventListener('touchend',joyEnd);
 cv.addEventListener('touchcancel',joyEnd);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='play')setPause(true)});
-$('startBtn').addEventListener('click',startGame);
-$('againBtn').addEventListener('click',startGame);
-$('restartBtn1').addEventListener('click',startGame);
+$('startBtn').addEventListener('click',freshStart);
+$('againBtn').addEventListener('click',freshStart);
+$('restartBtn1').addEventListener('click',freshStart);
 $('resumeBtn').addEventListener('click',()=>setPause(false));
 $('menuBtn1').addEventListener('click',toMenu);
 $('menuBtn2').addEventListener('click',toMenu);
 $('pauseBtn').addEventListener('click',()=>setPause(true));
+$('rerollBtn').addEventListener('click',rerollCards);
 $('muteBtn').addEventListener('click',()=>{
   AU.muted=!AU.muted;
   LS.set('gcl_mute',AU.muted);
   $('muteBtn').textContent=AU.muted?'🔇':'🔊';
 });
 refreshMenu();
+window.addEventListener('pointerdown',()=>{if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume()});
+window.addEventListener('keydown',()=>{if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume()});
+if((location.protocol==='http:'||location.protocol==='https:')&&/[?&]go=1(&|$)/.test(location.search)){
+  history.replaceState(null,'',location.pathname);
+  startGame();
+}
 </script>
 </body>
 </html>
