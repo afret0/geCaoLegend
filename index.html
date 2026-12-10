@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.35';
+const VERSION='v1.0.36';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -230,6 +230,7 @@ const PETS_LINE=[
   {kind:'dragon',name:'青龙',dmg:30,size:1.61,aura:'110,230,220',fx:'#8fe8d8'}
 ];
 const PET_CARD_MAX=3;
+const PET_CLEAVE_R=170,PET_CLEAVE_MUL=1.0;
 const PET_BY_KIND={};for(const kd of PETS_LINE)PET_BY_KIND[kd.kind]=kd;
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
@@ -867,6 +868,8 @@ function fireProj(x,y,ang,speed,dmg,r,color,homing,pierce,life,kind){
   p.alive=true;p.x=x;p.y=y;
   p.vx=Math.cos(ang)*speed;p.vy=Math.sin(ang)*speed;
   p.dmg=dmg;p.r=r;p.color=color;p.homing=homing;p.pierce=pierce;p.life=life;p.kind=kind||'orb';
+  p.cleave=0;
+  return p;
 }
 function darkBurst(p,e){
   const R=55+5*(G.skills.darktalisman||1),dmg=p.dmg;
@@ -1062,7 +1065,7 @@ function castSkill(id){
         let da=Math.atan2(e.y-G.py,e.x-G.px)-ang;
         while(da>Math.PI)da-=TAU;
         while(da<-Math.PI)da+=TAU;
-        if(Math.abs(da)<=Math.PI/2)damageEnemy(e,e===tgt?dmg:dmg*0.6);
+        if(Math.abs(da)<=Math.PI/2)damageEnemy(e,e===tgt?dmg:dmg*0.8);
       }
       sfx('slash');
       G.cd[id]=Math.max(0.8,1.04-0.05*lv);
@@ -1189,7 +1192,7 @@ function castSkill(id){
       break;
     }
     case 'tenslash':{
-      const R=130+15*lv,dmg=(20+6*lv)*mul;
+      const R=150+18*lv,dmg=(24+7*lv)*mul;
       spawnEffect(G.px,G.py,G.t*2,R,0.35,'tenslash','#d8e6f0');
       for(const e of enemies){
         if(!e.alive)continue;
@@ -1267,17 +1270,28 @@ function updatePets(dt){
     if(tgt){tx=tgt.x;ty=tgt.y}
     else{const ia=pi*TAU/pets.length,ir=Math.max(36,30*pets.length/TAU);tx=G.px+Math.cos(ia)*ir;ty=G.py+Math.sin(ia)*ir}
     const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
-    const stop=tgt?tgt.r+10:2;
+    const ranged=p.kind==='moon';
+    const stop=tgt?(ranged?230:tgt.r+10):2;
     const moving=d>stop;
     if(moving){p.x+=dx/d*175*dt;p.y+=dy/d*175*dt;p.face=dx<0?-1:1}
     p.stride+=dt*(moving?11:3.5);
     p.gaitAmp+=((moving?1:0)-p.gaitAmp)*Math.min(1,dt*10);
-    if(tgt&&d<tgt.r+16&&p.cd<=0){
+    if(tgt&&p.cd<=0&&(ranged?d<340:d<tgt.r+16)){
       p.face=tgt.x<p.x?-1:1;
       p.lunge=0.2;
-      spawnEffect(tgt.x,tgt.y,4,tgt.r+9,0.22,'ring',kd.fx);
-      spawnParts(tgt.x,tgt.y,kd.fx,4);
-      damageEnemy(tgt,dmg);
+      if(ranged){
+        const pr=fireProj(p.x,p.y,Math.atan2(tgt.y-p.y,tgt.x-p.x),420,dmg,6,kd.fx,true,1,1.4,'moonbolt');
+        if(pr){pr.cleave=PET_CLEAVE_R;spawnParts(p.x,p.y,kd.fx,2)}
+        else damageEnemy(tgt,dmg);
+      }else{
+        spawnEffect(tgt.x,tgt.y,4,tgt.r+9,0.22,'ring',kd.fx);
+        spawnParts(tgt.x,tgt.y,kd.fx,4);
+        damageEnemy(tgt,dmg);
+        for(const o of enemies){
+          if(!o.alive||o===tgt)continue;
+          if(Math.hypot(o.x-tgt.x,o.y-tgt.y)<PET_CLEAVE_R+o.r)damageEnemy(o,dmg*PET_CLEAVE_MUL);
+        }
+      }
       p.cd=0.7;
     }
   }
@@ -1710,6 +1724,12 @@ function update(dt){
       if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+p.r){
         if(p.kind==='darkpaper'){darkBurst(p,e);p.alive=false;break}
         damageEnemy(e,p.dmg);
+        if(p.cleave){
+          for(const o of enemies){
+            if(!o.alive||o===e)continue;
+            if(Math.hypot(o.x-p.x,o.y-p.y)<p.cleave+o.r)damageEnemy(o,p.dmg*PET_CLEAVE_MUL);
+          }
+        }
         p.pierce--;
         if(p.pierce<=0){p.alive=false;break}
       }
@@ -4772,6 +4792,23 @@ function drawCharPreview(){
       ctx.lineWidth=1;
       ctx.fillStyle='#9fd66f';
       ctx.beginPath();ctx.arc(0,6,1.6,0,TAU);ctx.fill();
+      ctx.restore();
+    }else if(p.kind==='moonbolt'){
+      const ang=Math.atan2(p.vy,p.vx);
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(ang);
+      ctx.globalAlpha=0.25;
+      ctx.fillStyle='#cfd6ff';
+      ctx.beginPath();ctx.ellipse(-7,0,10,4,0,0,TAU);ctx.fill();
+      ctx.globalAlpha=0.6;
+      ctx.strokeStyle='#cfd6ff';
+      ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.arc(2,0,7,-1.25,1.25);ctx.stroke();
+      ctx.globalAlpha=1;
+      ctx.fillStyle='#eef1ff';
+      ctx.beginPath();ctx.arc(1,0,3.2,0,TAU);ctx.fill();
+      ctx.lineWidth=1;
       ctx.restore();
     }else{
       ctx.fillStyle=p.color;
