@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.13';
+const VERSION='v1.0.14';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -207,11 +207,11 @@ const SKILLS={
 };
 const MAX_SKILL_LV=5;
 const PETS_LINE=[
-  {kind:'skeleton',name:'骷髅',dmg:14,size:1,aura:'190,235,205',fx:'#bfe8cc'},
-  {kind:'tiger',name:'白虎',dmg:18,size:1,aura:'150,215,255',fx:'#bfe8ff'},
-  {kind:'qilin',name:'麒麟',dmg:22,size:1.05,aura:'140,235,170',fx:'#9fe8b8'},
-  {kind:'moon',name:'月灵',dmg:26,size:0.95,aura:'200,210,255',fx:'#cfd6ff'},
-  {kind:'dragon',name:'青龙',dmg:30,size:1.15,aura:'110,230,220',fx:'#8fe8d8'}
+  {kind:'skeleton',name:'骷髅',dmg:14,size:1.4,aura:'190,235,205',fx:'#bfe8cc'},
+  {kind:'tiger',name:'白虎',dmg:18,size:1.4,aura:'150,215,255',fx:'#bfe8ff'},
+  {kind:'qilin',name:'麒麟',dmg:22,size:1.47,aura:'140,235,170',fx:'#9fe8b8'},
+  {kind:'moon',name:'月灵',dmg:26,size:1.33,aura:'200,210,255',fx:'#cfd6ff'},
+  {kind:'dragon',name:'青龙',dmg:30,size:1.61,aura:'110,230,220',fx:'#8fe8d8'}
 ];
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
@@ -909,7 +909,7 @@ function updatePets(dt){
     const tgt=nearestEnemy(p.x,p.y,420);
     let tx,ty;
     if(tgt){tx=tgt.x;ty=tgt.y}
-    else{const ia=pi*TAU/pets.length;tx=G.px+Math.cos(ia)*26;ty=G.py+Math.sin(ia)*26}
+    else{const ia=pi*TAU/pets.length;tx=G.px+Math.cos(ia)*36;ty=G.py+Math.sin(ia)*36}
     const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
     const stop=tgt?tgt.r+10:2;
     const moving=d>stop;
@@ -3553,7 +3553,7 @@ function drawCharPreview(){
     const tw=Math.sin(G.t*3.8+p.ph)*2;
     const pul=0.75+0.25*Math.sin(G.t*2.2+p.ph);
     ctx.fillStyle='rgba(0,0,0,0.3)';
-    ctx.beginPath();ctx.ellipse(p.x,p.y+12,9*sc,3*sc,0,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.ellipse(p.x,p.y+12*sc,9*sc,3*sc,0,0,TAU);ctx.fill();
     ctx.save();
     ctx.translate(p.x+p.face*6*lg,p.y+bob-2*lg);
     ctx.scale(sc*p.face,sc);
