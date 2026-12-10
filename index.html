@@ -95,7 +95,7 @@ tr.me td{color:var(--rl);font-weight:bold}
 <div id="cards" class="overlay hidden">
   <div id="cardTitle"></div>
   <div id="cardRow"></div>
-  <div class="hint">点击卡牌或按 1 / 2 / 3</div>
+  <div id="cardHint" class="hint">点击卡牌或按 1 / 2 / 3</div>
 </div>
 <div id="pauseOv" class="overlay hidden">
   <div class="panel">
@@ -141,7 +141,7 @@ const SKILLS={
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r'},
   skeleton:{name:'召唤白虎',desc:'召唤白虎神兽替你作战',rarity:'e'},
   icenova:{name:'冰咆哮',desc:'周期性爆发冰霜新星，冻缓周围怪物',rarity:'e'},
-  meteor:{name:'流星火雨',desc:'召唤流星火雨，大范围轰击怪物群',rarity:'l'},
+  meteor:{name:'流星火雨',desc:'召唤流星火雨，轰击怪物最密集处',rarity:'l'},
   poison:{name:'施毒术',desc:'周期性毒染附近怪物，毒伤可叠加',rarity:'r'},
   roar:{name:'狮子吼',desc:'周期性震退并定身周围怪物',rarity:'r'},
   heal:{name:'治愈术',desc:'持续回复气血',rarity:'c'},
@@ -175,7 +175,8 @@ const GEAR={
   staff:{slot:'法杖',names:['木杖','魔杖','血饮','骨玉权杖'],desc:'技能伤害 +15%'},
   bracelet:{slot:'手镯',names:['布手镯','银手镯','心灵手镯','思贝儿手镯'],desc:'拾取范围 +25% · 移速 +6%'},
   necklace:{slot:'项链',names:['麻绳项链','琥珀项链','灯笼项链','恶魔铃铛'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
-  armor:{slot:'盔甲',names:['布衣','轻盔甲','重盔甲','天魔神甲'],desc:'受到伤害 -8%'}
+  armor:{slot:'盔甲',names:['布衣','轻盔甲','重盔甲','天魔神甲'],desc:'受到伤害 -8%'},
+  ring:{slot:'戒指',names:['铜戒指','蛇眼戒指','魅力戒指','狂风戒指'],desc:'技能冷却 -8%'}
 };
 const TIERS=[
   {unlockAt:0,hp:14,speed:55,dmg:6,xp:1,radius:11,color:'#8a9a5b',names:['鸡','鹿']},
@@ -203,7 +204,8 @@ const ITEMS={
   oil:{name:'祝福油',color:'#ffd166'},
   leech:{name:'虹魔项链',color:'#ff4d6a'},
   sun:{name:'太阳水',color:'#ff8c42'},
-  revive:{name:'复活戒指',color:'#b48cff'}
+  revive:{name:'复活戒指',color:'#b48cff'},
+  pearl:{name:'聚灵珠',color:'#4fd0ff'}
 };
 const AU={ctx:null,master:null,muted:LS.get('gcl_mute',false),last:{}};
 function audioInit(){
@@ -276,7 +278,7 @@ function mkPool(n,f){const a=[];for(let i=0;i<n;i++){const o=f();o.alive=false;a
 function alloc(pool){for(let i=0;i<pool.length;i++)if(!pool[i].alive)return pool[i];return null}
 const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',boss:false,elite:false,cmd:false,cmdIdx:0,hitCd:0,bladeCd:0,slowT:0,stunT:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,flash:0,ph:0}));
 const projs=mkPool(220,()=>({x:0,y:0,vx:0,vy:0,r:0,dmg:0,life:0,pierce:0,homing:false,color:'',kind:'orb'}));
-const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false}));
+const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0,mLeft:0,mCd:0}));
 const parts=mkPool(320,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,color:'',r:0}));
 const texts=mkPool(90,()=>({x:0,y:0,txt:'',life:0,color:'',size:0}));
@@ -287,7 +289,7 @@ const G={
   state:'menu',t:0,kills:0,bossKills:0,score:0,
   px:0,py:0,hp:100,maxHp:100,level:1,xp:0,xpNext:5,
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
-  skills:{},gear:{weapon:0,staff:0,bracelet:0,necklace:0,armor:0},cd:{},curse:0,
+  skills:{},gear:{weapon:0,staff:0,bracelet:0,necklace:0,armor:0,ring:0},cd:{},curse:0,
   bladeAngle:0,bladePos:[],
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
   banner:'',bannerT:0,
@@ -299,6 +301,7 @@ window.__G=G;
 const dmgMul=()=>(1+0.12*G.gear.weapon)*(1+0.15*G.gear.staff)*(1+0.25*G.curse)*(G.buffT>0?1.3:1);
 const pickupR=()=>70*(1+0.25*G.gear.bracelet);
 const moveSpeed=()=>175*(1+0.06*G.gear.bracelet);
+const cdMul=()=>1-0.08*G.gear.ring;
 const xpNeed=lv=>Math.round(5+(lv-1)*6+Math.pow(lv-1,1.6)*2);
 function banner(txt){G.banner=txt;G.bannerT=3}
 function spawnText(x,y,txt,color,size){
@@ -317,9 +320,9 @@ function spawnEffect(x,y,r0,r1,life,kind,color){
   const e=alloc(effects);if(!e)return;
   e.alive=true;e.x=x;e.y=y;e.r0=r0;e.r1=r1;e.life=e.maxLife=life;e.kind=kind;e.color=color;
 }
-function spawnOrb(x,y,xp,oil,chest){
+function spawnOrb(x,y,xp,oil,chest,mag){
   const o=alloc(orbs);if(!o)return;
-  o.alive=true;o.x=x+rand(-8,8);o.y=y+rand(-8,8);o.xp=xp;o.oil=!!oil;o.chest=!!chest;
+  o.alive=true;o.x=x+rand(-8,8);o.y=y+rand(-8,8);o.xp=xp;o.oil=!!oil;o.chest=!!chest;o.mag=!!mag;
 }
 function spawnChain(x1,y1,x2,y2){
   const e=alloc(effects);if(!e)return;
@@ -447,8 +450,8 @@ function spawnItem(x,y,kind){
   const it=alloc(items);if(!it)return;
   it.alive=true;it.x=x+rand(-14,14);it.y=y+rand(-14,14);it.kind=kind;
 }
-function randomItem(noRevive){
-  const ks=Object.keys(ITEMS).filter(k=>!noRevive||k!=='revive');
+function randomItem(noRevive,noPearl){
+  const ks=Object.keys(ITEMS).filter(k=>(!noRevive||k!=='revive')&&(!noPearl||k!=='pearl'));
   return ks[Math.floor(Math.random()*ks.length)];
 }
 function damageEnemy(e,dmg,quiet){
@@ -485,11 +488,12 @@ function killEnemy(e){
     banner('📦 精英被击杀，宝箱掉落！');
     spawnOrb(e.x,e.y,0,false,true);
     spawnOrb(e.x,e.y,e.xp,false);
-    if(Math.random()<0.2)spawnItem(e.x,e.y,randomItem(true));
+    if(Math.random()<0.4)spawnItem(e.x,e.y,randomItem(true,true));
     console.info('done, 精英怪击杀, label: '+e.label+', t: '+Math.floor(G.t));
   }else{
     sfx('kill');
     spawnOrb(e.x,e.y,e.xp,Math.random()<0.03);
+    if(Math.random()<0.02)spawnItem(e.x,e.y,randomItem(true,true));
   }
 }
 function inView(e){
@@ -663,13 +667,24 @@ function castSkill(id){
     case 'meteor':{
       const list=aliveEnemies();
       if(!list.length){G.cd[id]=0.2;return}
+      const R=90+10*lv,R2=R*R;
+      let cx=list[0].x,cy=list[0].y,best=-1,bd=Infinity;
+      for(const c of list){
+        let n=0;
+        for(const e of list){
+          const dx=e.x-c.x,dy=e.y-c.y;
+          if(dx*dx+dy*dy<=R2)n++;
+        }
+        const pd=(c.x-G.px)**2+(c.y-G.py)**2;
+        if(n>best||(n===best&&pd<bd)){best=n;bd=pd;cx=c.x;cy=c.y}
+      }
       for(let i=0;i<lv;i++){
-        const tgt=list[Math.floor(Math.random()*list.length)];
         const z=alloc(zones);if(!z)break;
-        z.alive=true;z.kind='meteor';z.x=tgt.x;z.y=tgt.y;
-        z.r=90+10*lv;z.dur=1.5;z.tick=0;z.dmg=[0,24,16,13,12,12][lv]*mul;z.slow=0;
+        const a=Math.random()*TAU,md=Math.sqrt(Math.random())*R*0.5;
+        z.alive=true;z.kind='meteor';z.x=cx+Math.cos(a)*md;z.y=cy+Math.sin(a)*md;
+        z.r=R;z.dur=1.5;z.tick=0;z.dmg=[0,24,16,13,12,12][lv]*mul;z.slow=0;
         z.mLeft=5;z.mCd=0.1;
-        spawnEffect(tgt.x,tgt.y,z.r,z.r,0.6,'mwarn','#ff8c42');
+        spawnEffect(z.x,z.y,z.r,z.r,0.6,'mwarn','#ff8c42');
       }
       sfx('meteor');
       G.cd[id]=Math.max(2.6,4.4-0.3*lv);
@@ -834,12 +849,13 @@ function updateRerollBtns(){
   const used=G.rerollLeft<=0;
   for(const b of $('cardRow').querySelectorAll('.rerollOne')){
     b.disabled=used;
-    b.textContent=used?'刷新已用完':'🔄 免费刷新';
+    b.textContent=used?'刷新已用完':'🔄 刷新这张';
   }
+  $('cardHint').innerHTML=used?'点击卡牌或按 1 / 2 / 3 · 刷新已用完':`点击卡牌或按 1 / 2 / 3 · <span style="color:var(--gold)">免费刷新剩 ${G.rerollLeft} 次（三张共用）</span>`;
 }
 function openCards(){
   G.state='levelup';
-  G.rerollLeft=1;
+  G.rerollLeft+=3;
   G.choices=rollChoices();
   $('cardTitle').textContent=`升级了！Lv.${G.level} — 抽一张宝物卡`;
   renderChoices();
@@ -882,7 +898,7 @@ function resetGame(){
   G.t=0;G.kills=0;G.bossKills=0;G.score=0;
   G.px=0;G.py=0;G.hp=100;G.maxHp=100;G.level=1;G.xp=0;G.xpNext=xpNeed(1);
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
-  G.skills={fireball:1};G.gear={weapon:0,staff:0,bracelet:0,necklace:0,armor:0};G.cd={};G.curse=0;
+  G.skills={fireball:1};G.gear={weapon:0,staff:0,bracelet:0,necklace:0,armor:0,ring:0};G.cd={};G.curse=0;
   G.bladeAngle=0;G.bladePos.length=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
   G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;
@@ -1029,7 +1045,7 @@ function update(dt){
   }
   for(const id in G.skills){
     if(id==='blade'||id==='skeleton'||id==='heal')continue;
-    G.cd[id]=(G.cd[id]||0)-dt;
+    G.cd[id]=(G.cd[id]||0)-dt/cdMul();
     if(G.cd[id]<=0)castSkill(id);
   }
   updateBlade(dt);
@@ -1140,11 +1156,14 @@ function update(dt){
   for(const o of orbs){
     if(!o.alive)continue;
     const dx=G.px-o.x,dy=G.py-o.y,d=Math.hypot(dx,dy);
-    if(d<pr){
+    if(o.mag){
+      const pull=900*dt/Math.max(d,30);
+      o.x+=dx*pull;o.y+=dy*pull;
+    }else if(d<pr){
       const pull=560*dt/Math.max(d,24);
       o.x+=dx*pull*2.6;o.y+=dy*pull*2.6;
-    }else if(d<pr*3.5){
-      const pull=26*dt/d;
+    }else if(d<pr*3.5||(!o.chest&&!o.oil)){
+      const pull=26*dt/Math.max(d,1);
       o.x+=dx*pull;o.y+=dy*pull;
     }
     if(d<16){
@@ -1193,6 +1212,12 @@ function update(dt){
         G.revive++;
         spawnText(G.px,G.py-34,'复活戒指：死亡时自动复活（持有 '+G.revive+'）','#b48cff',14);
         spawnEffect(G.px,G.py,8,30,0.35,'ring','#b48cff');
+      }else if(it.kind==='pearl'){
+        let n=0;
+        for(const o of orbs)if(o.alive&&!o.chest&&!o.oil&&!o.mag){o.mag=true;n++}
+        spawnText(G.px,G.py-34,'聚灵珠：全图经验吸入（'+n+'）','#4fd0ff',14);
+        spawnEffect(G.px,G.py,8,30,0.35,'ring','#4fd0ff');
+        console.info('done, 聚灵珠吸入经验球, count: '+n+', t: '+Math.floor(G.t));
       }else{
         G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.2);
         spawnText(G.px,G.py-34,'太阳水：回复20%气血','#ff8c42',14);
@@ -1911,39 +1936,39 @@ const MONPIX={
     '..gddddddddg....',
     '..ssssssssss....']},
   '赤月恶魔':{pal:{r:'#b03030',d:'#7d1f1f',s:'#8f2424',h:'#e8d5b0',e:'#ffd166',t:'#e8e0c8',m:'#1a0d0d'},rows:[
-    '..s...s..s...s..',
-    '..ss..ss.ss..ss.',
-    '...rrrrrrrrrr...',
-    '..hrrrrrrrrrrh..',
-    '.hhrrrrrrrrrrhh.',
-    '..rrerrrrrerr...',
+    '....rrrrrrrr....',
     '..rrrrrrrrrrrr..',
-    '..rrrmmmmmmrrr..',
-    '..rrmtmmtmmrrr..',
-    '..drrrrrrrrrrd..',
-    '...drrrrrrrrd...',
-    '....drrrrrrd....',
-    '...d..d..d..d...',
-    '..d...d..d...d..'],legs:[
-    '..d...d..d..d...',
-    '.d...d....d...d.']},
-  '双头金刚':{pal:{r:'#a04848',d:'#6f2f2f',l:'#b86363',e:'#ffd166',t:'#e8e0c8'},rows:[
-    '..rrrr....rrrr..',
-    '.rrrrrr..rrrrrr.',
-    '.rerrer..rererr.',
-    '.rrrrrr..rrrrrr.',
-    '..trrt....trrt..',
-    '..rrrr....rrrr..',
-    '...rrrrrrrrrr...',
     '.rrrrrrrrrrrrrr.',
-    'rr.rrllllllrr.rr',
-    'rr.rrllllllrr.rr',
-    '...rrrrrrrrrr...',
-    '...rrrrrrrrrr...',
-    '....rr....rr....',
+    '..rreerrrreerr..',
+    '..rreerrrreerr..',
+    '.rrrrrrrrrrrrrr.',
+    'rrddmmmmmmmmddrr',
+    'rrdmtmmtmmtmmdrr',
+    'rrdmmmmmmmmmmdrr',
+    'rrdmmtmmtmmtmdrr',
+    '.rrddmmmmmmddrr.',
+    '..rrrrrrrrrrrr..',
+    '..dd..ddd..dd...',
+    '.dd...d.d...dd..'],legs:[
+    '..dd..ddd..dd...',
+    '..dd..d.d..dd...']},
+  '双头金刚':{pal:{r:'#a04848',d:'#6f2f2f',l:'#b86363',e:'#ffd166',t:'#e8e0c8'},rows:[
+    '..rrr......rrr..',
+    '.rrrrr....rrrrr.',
+    '.rerer....rerer.',
+    '.rddrr....rrddr.',
+    '..rrrrrrrrrrrr..',
+    '.rrdrrrrrrrrdrr.',
+    'rrrrllllllllrrrr',
+    'rr..rllllllr..rr',
+    'rr..rllllllr..rr',
+    'rr..rdlllldr..rr',
+    'rr..rrrrrrrr..rr',
+    'll..rrrrrrrr..ll',
+    '....rrr..rrr....',
     '....rr....rr....',
     '...dd......dd...'],legs:[
-    '...rr......rr...',
+    '....rr....rr....',
     '..dd........dd..']},
   '白野猪':{pal:{w:'#e8dce2',s:'#d8b8c4',e:'#241c12',t:'#f2ead8',n:'#b89aa6',p:'#c9a0a0',k:'#8a5f30',c:'#7a5a33',m:'#9aa4ad'},rows:[
     '...ww..ww.......',
@@ -1966,20 +1991,18 @@ const MONPIX={
     '....ww...ww.....',
     '....nn...nn.....']},
   '邪恶钳虫':{pal:{g:'#7a9a4a',d:'#5a7a3a',k:'#3a5a2a',e:'#ffd166',l:'#4a6a32'},rows:[
-    '..............kk..',
-    '.............k..k.',
-    '..ddddddddd..k....',
-    '.dgggggggggd.k....',
-    'dggllllllgggdek...',
-    'dggllllllgggde....',
-    'dggllllllgggdek...',
-    '.dgggggggggd.k....',
-    '..ddddddddd..k..k.',
-    '...l.l.l.l....kk..',
-    '..l..l..l..l......',
-    '..k..k..k..k......'],legs:[
-    '..l..l..l..l......',
-    '.k..k..k..k.......']},
+    '..............k...',
+    '..dddddddddd.k.k..',
+    '.dggdggdggdggdekk.',
+    'dggllggllggllgdek.',
+    'dggllggllggllgde.k',
+    '.dggdggdggdggdekk.',
+    '..dddddddddd.k.k..',
+    '..............k...',
+    '..l.l.l.l.l.l.....',
+    '..k.k.k.k.k.k.....'],legs:[
+    '..l.l.l.l.l.l.....',
+    '.k..k..k..k..k..k.']},
   '虹魔教主':{pal:{r:'#c03a5a',d:'#8a2438',k:'#6a1a2a',h:'#e8dcc0',e:'#ffd166',o:'#ff4d6a'},rows:[
     '..h..........h..',
     '..hh........hh..',
@@ -2074,24 +2097,24 @@ const MONPIX={
     '....ss.....ss.......',
     '...ddd.....ddd......']},
   '赤月恶魔Boss':{pal:{r:'#b03030',d:'#7d1f1f',s:'#8f2424',h:'#e8d5b0',e:'#ffd166',t:'#e8e0c8',m:'#1a0d0d'},rows:[
-    '...s...s...s...s...s..',
-    '...ss..ss..ss..ss..ss.',
+    '......rrrrrrrrrr......',
     '....rrrrrrrrrrrrrr....',
-    '..h.rrrrrrerrrrrrr.h..',
-    '.hh.rrerrrrrrrerr.hh..',
-    '..hhrrrrrrrrrrrrrrhh..',
-    '....rrrrrrrrrrrrrr....',
-    '....rrmmmmmmmmmmrr....',
-    '....rmtmmtmmtmmrr.....',
-    '....rrmmmmmmmmrr......',
-    '....drrrrrrrrrrrrd....',
-    '.....drrrrrrrrrrd.....',
-    '......drrrrrrrrd......',
-    '.....d..d..d..d..d....',
-    '....d...d..d..d...d...',
-    '...d....d..d..d....d..'],legs:[
-    '....d...d..d..d...d...',
-    '..d....d....d....d..d.']}
+    '..rrrrrrrrrrrrrrrrrr..',
+    '..rrreerrrrrrrreerrr..',
+    '..rrreerrrrrrrreerrr..',
+    '.rrrrrrrrrrrrrrrrrrrr.',
+    'rrrdmmmmmmmmmmmmmmdrrr',
+    'rrrdmtmmtmmmmtmmtmdrrr',
+    'rrrdmmmmmmmmmmmmmmdrrr',
+    'rrrdmmtmmtmmtmmtmmdrrr',
+    '.rrrddmmmmmmmmmmddrrr.',
+    '.rrrrrrrrrrrrrrrrrrrr.',
+    '..rrrrrrrrrrrrrrrrrr..',
+    '..dd..ddd..ddd..dd....',
+    '.dd...d.d..d.d...dd...',
+    '.d....d.d..d.d....d...'],legs:[
+    '..dd..d.d..d.d..dd....',
+    '..d...d.d..d.d...d....']}
 };
 const MON_VIS=1.5;
 function drawMonster(e){
@@ -2231,6 +2254,10 @@ function render(){
     }else{
       ctx.fillStyle='#7ec8e3';
       ctx.beginPath();ctx.arc(o.x,o.y,4,0,TAU);ctx.fill();
+      if(o.mag){
+        ctx.strokeStyle='rgba(79,208,255,0.5)';
+        ctx.beginPath();ctx.arc(o.x,o.y,7,0,TAU);ctx.stroke();
+      }
     }
   }
   for(const it of items){
@@ -2266,6 +2293,13 @@ function render(){
       ctx.lineWidth=1;
       ctx.fillStyle='#e8dcff';
       ctx.beginPath();ctx.arc(it.x,y,2.4,0,TAU);ctx.fill();
+    }else if(it.kind==='pearl'){
+      ctx.fillStyle=info.color;
+      ctx.beginPath();ctx.arc(it.x,y,5.5,0,TAU);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.5)';
+      ctx.beginPath();ctx.arc(it.x-1.5,y-1.5,1.6,0,TAU);ctx.fill();
+      ctx.strokeStyle='rgba(79,208,255,0.6)';
+      for(let i=0;i<3;i++){const a=G.t*2+i*TAU/3;ctx.beginPath();ctx.arc(it.x,y,9,a,a+0.9);ctx.stroke()}
     }else{
       ctx.fillStyle='#e8dcc0';
       ctx.fillRect(it.x-1.5,y-9,3,3);
