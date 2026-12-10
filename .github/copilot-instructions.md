@@ -5,10 +5,11 @@
 ## 改动必须遵守的契约
 
 - **只打视野内**：索敌走 `nearestEnemy` / `aliveEnemies`（都过 `inView(e)` 过滤），伤害统一入口 `damageEnemy` 开头有 `if(!inView(e))return` 闸门，弹体出屏即销毁。新增技能/伤害来源必须复用这些入口，不要绕过闸门直接改 `e.hp`。`inView` 容差 = 怪的半径（露边即算可见），依赖实时 `W/H`（窗口 resize 会更新）。
-- **对象池**：enemies 320 / projs 220 / orbs 320 / zones 40 / parts 320 / texts 90 / effects 64，`alloc(pool)` 拿不到就放弃生成（不扩容不加数组）。新增每目标多特效的技能时先估池峰值（先例：施毒术每目标 2 特效把 effects 池从 30 顶到 48；冰咆哮每目标 1 个 shards 冰刺再顶到 64）。
+- **对象池**：enemies 320 / projs 220 / orbs 320 / zones 40 / parts 320 / texts 90 / effects 72，`alloc(pool)` 拿不到就放弃生成（不扩容不加数组）。新增每目标多特效的技能时先估池峰值（先例：施毒术每目标 2 特效把 effects 池从 30 顶到 48；冰咆哮每目标 1 个 shards 冰刺再顶到 64；流星火雨逐颗落地爆炸每轮峰值 ~7 个再顶到 72）。
 - **平衡数值是用户确认过的设计**，不要自行调整：WIN_TIME=1800、开局 fireball Lv1、DMG_SCALE_CAP=3、怪物 hp 14/45/90/170/300/520/850、精英 6 倍血上限 6 只同屏、xpNeed=round(5+(lv-1)*6+(lv-1)^1.6*2)。改动数值先问用户。
-- **选卡刷新是用户确认过的设计**：每次选卡界面（技能/装备/宝箱连升共用）1 次免费刷新；刷新避开上一轮三张卡（按 kind+skill/gear 键排除），候选不足时有几张给几张、全空退回普通随机；用完按钮置灰显示「刷新已用完」。改动先问用户。
-- **特效渲染**：`spawnEffect(x,y,r0,r1,life,kind,color)` 存的是 `r0/r1`，没有 `.r` 字段（曾因误读 `e.r` 得 NaN 导致流星火雨动画整段静默消失）。新 kind 在 render 的 effects 循环里加分支。
+- **平衡优先（用户 2026-12-10 明确）**：任何数值、机制改动——包括用户自己提的方案——先评估对整体平衡的影响再动手：技能间 DPS/功能相对强度、生存压力曲线、经验与滚雪球节奏。若用户的方案会损害平衡（某技能碾压或废掉、难度曲线断档、数值膨胀），**必须先提出质疑**：给出量化依据（对比数值或浏览器模拟数据）与替代方案，讨论定稿后再实现；质疑后用户仍坚持的，按当轮指示执行，但交付说明里记录平衡风险。纯视觉/文案改动不涉数值机制的免评估，回归验证照跑。
+- **选卡刷新是用户确认过的设计**：每次选卡界面（技能/装备/宝箱连升共用）共 1 次免费刷新，每张卡正下方各一个按钮、任选一张单独刷新（未选中的两张 DOM 原样保留，不跟随重绘）；新卡避开当时屏上三张（按 kind+skill/gear 键排除），全空退回不避；用完后所有按钮置灰显示「刷新已用完」。改动先问用户。
+- **特效渲染**：`spawnEffect(x,y,r0,r1,life,kind,color)` 存的是 `r0/r1`，没有 `.r` 字段（曾因误读 `e.r` 得 NaN 导致流星火雨动画整段静默消失）。新 kind 在 render 的 effects 循环里加分支。r0/r1 语义按 kind 自定义：'mwarn' r1=预警圈半径；'meteor' r0=坠落高度、r1=水平漂移，life 归零时在 effects 更新循环里触发落地爆炸（ring/flash/火星/震屏 G.shake/音效 mhit）——特效到期事件是流星逐颗落地的驱动，别删。
 - localStorage key：`gcl_name` / `gcl_board_v1` / `gcl_mute`，不新增持久化 key 除非用户同意。
 - **防缓存开局链**：http(s) 下点开始/再来一局/重新开始（含回车）走 `freshStart()` → `location.replace(path+'?t='+Date.now()+'&go=1')` 强制取最新 HTML；页面加载检测到 `go=1` 即 `history.replaceState` 清参并自动 `startGame()`。`?t/go` 是瞬态 URL 参数，不算持久化 key；`file://` 与 WebView 不刷新直接开局（零网络契约）。自动开局后 AudioContext 无手势处于 suspended，靠窗口级 pointerdown/keydown 一次性 resume，勿删。
 
