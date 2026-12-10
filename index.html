@@ -133,7 +133,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.1';
+const VERSION='v1.0.2';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
@@ -376,13 +376,7 @@ function strokeJag(x1,y1,x2,y2,k,amp,forks){
   ctx.globalAlpha=1;ctx.lineWidth=1;
 }
 function freeEnemySlot(){
-  let e=alloc(enemies);
-  if(!e){
-    e=enemies[0];
-    for(const v of enemies)if(!v.boss&&!v.elite&&!v.cmd&&v.hp<e.hp)e=v;
-    if(e.boss||e.elite||e.cmd)return null;
-  }
-  return e;
+  return alloc(enemies);
 }
 function spawnEnemy(){
   const t=G.t;
