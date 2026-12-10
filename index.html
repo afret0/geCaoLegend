@@ -133,7 +133,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.2';
+const VERSION='v1.0.3';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
@@ -1923,22 +1923,25 @@ const MONPIX={
     '..gddddddddg....',
     '..ssssssssss....']},
   '赤月恶魔':{pal:{r:'#b03030',d:'#7d1f1f',s:'#8f2424',h:'#e8d5b0',e:'#ffd166',t:'#e8e0c8',m:'#1a0d0d'},rows:[
-    '....rrrrrrrr....',
+    '.....rrrrrr.....',
+    '...rrrrrrrrrr...',
     '..rrrrrrrrrrrr..',
+    '.rrdrrrrrrrrdrr.',
+    '.rdeerrrrrreedr.',
     '.rrrrrrrrrrrrrr.',
-    '..rreerrrreerr..',
-    '..rreerrrreerr..',
-    '.rrrrrrrrrrrrrr.',
-    'rrddmmmmmmmmddrr',
-    'rrdmtmmtmmtmmdrr',
+    'rrmmmmmmmmmmmmrr',
+    'rrttmttmttmttmrr',
+    'rrttmttmttmttmrr',
+    'rrmmmmmmmmmmmmrr',
+    'rrmmttmttmttmmrr',
+    'rrmmttmttmttmmrr',
     'rrdmmmmmmmmmmdrr',
-    'rrdmmtmmtmmtmdrr',
-    '.rrddmmmmmmddrr.',
+    '.rrrrrrrrrrrrrr.',
     '..rrrrrrrrrrrr..',
-    '..dd..ddd..dd...',
-    '.dd...d.d...dd..'],legs:[
-    '..dd..ddd..dd...',
-    '..dd..d.d..dd...']},
+    '.ddd..dddd..ddd.',
+    'dd..dd....dd..dd'],legs:[
+    '..ddd..dd..ddd..',
+    '.dd..dd..dd..dd.']},
   '双头金刚':{pal:{r:'#a04848',d:'#6f2f2f',l:'#b86363',e:'#ffd166',t:'#e8e0c8'},rows:[
     '..rrr......rrr..',
     '.rrrrr....rrrrr.',
@@ -2087,21 +2090,23 @@ const MONPIX={
     '......rrrrrrrrrr......',
     '....rrrrrrrrrrrrrr....',
     '..rrrrrrrrrrrrrrrrrr..',
-    '..rrreerrrrrrrreerrr..',
-    '..rrreerrrrrrrreerrr..',
+    '.rrrdrrrrrrrrrrrrdrrr.',
+    '.rrdeerrrrrrrrrreedrr.',
     '.rrrrrrrrrrrrrrrrrrrr.',
-    'rrrdmmmmmmmmmmmmmmdrrr',
-    'rrrdmtmmtmmmmtmmtmdrrr',
-    'rrrdmmmmmmmmmmmmmmdrrr',
-    'rrrdmmtmmtmmtmmtmmdrrr',
-    '.rrrddmmmmmmmmmmddrrr.',
+    'rrmmmmmmmmmmmmmmmmmmrr',
+    'rrttmttmttmttmttmttmrr',
+    'rrttmttmttmttmttmttmrr',
+    'rrmmmmmmmmmmmmmmmmmmrr',
+    'rrmmttmttmttmttmttmmrr',
+    'rrmmttmttmttmttmttmmrr',
+    'rrdmmmmmmmmmmmmmmmmdrr',
     '.rrrrrrrrrrrrrrrrrrrr.',
     '..rrrrrrrrrrrrrrrrrr..',
-    '..dd..ddd..ddd..dd....',
-    '.dd...d.d..d.d...dd...',
-    '.d....d.d..d.d....d...'],legs:[
-    '..dd..d.d..d.d..dd....',
-    '..d...d.d..d.d...d....']}
+    '.ddd..dddd..dddd..ddd.',
+    'dd..dd..dd..dd..dd..dd',
+    'd..dd..dd....dd..dd..d'],legs:[
+    '.ddd..dddd..dddd..ddd.',
+    '..dd..dd..dd..dd..dd..']}
 };
 const MON_VIS=1.5;
 function drawMonster(e){
