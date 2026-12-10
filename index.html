@@ -180,7 +180,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.16';
+const VERSION='v1.0.17';
 const WIN_TIME=2700,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -1049,7 +1049,7 @@ function rollChoices(avoid){
     }
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:'全部伤害 +25% · 受到伤害 +20%（最多 3 层）',rarity:'e'}});
-  cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:'装备进阶 · 全部伤害 +2%（可重复）',rarity:'l'}});
+  cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:'装备进阶 · 全部伤害 +2%',rarity:'l'}});
   for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:'海克斯 · '+h.name,sub:`${h.sub} · 第 ${G.hex[h.key]+1}/${HEX_MAX} 层`,rarity:'e'}});
   let pool=cands;
   if(avoid&&avoid.length){
