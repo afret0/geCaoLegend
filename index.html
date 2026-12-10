@@ -169,7 +169,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.6';
+const VERSION='v1.0.7';
 const WIN_TIME=1800,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -338,7 +338,7 @@ const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0,mLeft:
 const parts=mkPool(320,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,color:'',r:0}));
 const texts=mkPool(90,()=>({x:0,y:0,txt:'',life:0,color:'',size:0}));
 const effects=mkPool(72,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:'',color:''}));
-const items=mkPool(16,()=>({x:0,y:0,kind:''}));
+const items=mkPool(16,()=>({x:0,y:0,kind:'',guar:false,born:0}));
 const pets=[];
 const G={
   state:'menu',t:0,kills:0,bossKills:0,score:0,
@@ -495,9 +495,15 @@ function spawnCommander(){
   sfx('boss');
   console.info('hit, 统领生成, name: '+c.name+', hp: '+e.maxHp+', t: '+Math.floor(G.t));
 }
-function spawnItem(x,y,kind){
-  const it=alloc(items);if(!it)return;
-  it.alive=true;it.x=x+rand(-14,14);it.y=y+rand(-14,14);it.kind=kind;
+function spawnItem(x,y,kind,guar){
+  let it=alloc(items);
+  if(!it&&guar){
+    for(const v of items)if(v.alive&&!v.guar&&(!it||v.born<it.born))it=v;
+    if(!it)for(const v of items)if(v.alive&&(!it||v.born<it.born))it=v;
+    if(it)console.info('done, 道具池满必掉挤掉最旧, 新: '+kind+', 被挤: '+it.kind+', t: '+Math.floor(G.t));
+  }
+  if(!it)return;
+  it.alive=true;it.x=x+rand(-14,14);it.y=y+rand(-14,14);it.kind=kind;it.guar=!!guar;it.born=G.t;
 }
 function randomItem(noRevive,noPearl){
   const ks=Object.keys(ITEMS).filter(k=>(!noRevive||k!=='revive')&&(!noPearl||k!=='pearl'));
@@ -525,11 +531,11 @@ function killEnemy(e){
     sfx('bossdie');
     for(let i=0;i<5;i++)spawnOrb(e.x+rand(-30,30),e.y+rand(-30,30),8+G.bossKills*2,false);
     spawnOrb(e.x,e.y,0,true);
-    spawnItem(e.x,e.y,randomItem());
+    spawnItem(e.x,e.y,randomItem(),true);
   }else if(e.cmd){
     banner(`🏆 统领 ${e.label} 被击杀！`);
     sfx('bossdie');
-    spawnItem(e.x,e.y,e.cmdIdx===2?'leech':randomItem());
+    spawnItem(e.x,e.y,e.cmdIdx===2?'leech':randomItem(),true);
     spawnOrb(e.x,e.y,e.xp,false);
     spawnOrb(e.x,e.y,e.xp,false);
     if(Math.random()<0.3)spawnOrb(e.x,e.y,0,true);
@@ -889,9 +895,16 @@ function updateRerollBtns(){
   $('cardHint').innerHTML=used?'点击卡牌或按 1 / 2 / 3 · 刷新已用完':`点击卡牌或按 1 / 2 / 3 · <span style="color:var(--gold)">免费刷新剩 ${G.rerollLeft} 次（三张共用）</span>`;
 }
 function openCards(){
+  const cs=rollChoices();
+  if(!cs.length){
+    console.info('skip, 卡池已抽满跳过选卡, level: '+G.level+', 剩余连升: '+G.pendingLevelUps);
+    G.pendingLevelUps=0;G.choices=null;
+    if(G.state==='levelup'){G.state='resume';G.resumeT=RESUME_FREEZE}
+    return;
+  }
   G.state='levelup';
   G.rerollLeft+=3;
-  G.choices=rollChoices();
+  G.choices=cs;
   $('cardTitle').textContent=`升级了！Lv.${G.level} — 抽一张宝物卡`;
   renderChoices();
   $('cards').classList.remove('hidden');
