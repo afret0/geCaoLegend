@@ -45,15 +45,17 @@ while(G.t<180){ if(G.state==='play')update(0.05); else if(G.state==='levelup')pi
 - 改 `MONPIX` 像素造型后两步自检：① 行宽校验——所有 rows/legs 行必须与 `rows[0]` 等宽（`bakeSprite` 按首行宽渲染，超长行被静默截断不报错），用 node eval 出 MONPIX 逐行比 length；② 在 page.evaluate 里把 MONPIX 逐只 `bakeSprite` 放大画到覆盖 canvas 截图对照。2026-12-10 已全 21 只对照传奇原貌审查：仅赤月恶魔/Boss（重画为触手巨魔）、双头金刚（双头肌肉猿）、邪恶钳虫（长条蜈蚣双钳）原为螃蟹样，其余 17 只符合原貌不要动。
 - 测试后 `localStorage.removeItem('gcl_board_v1'); localStorage.removeItem('gcl_name')` 清成绩，再关页面。
 
-## 发布（每次任务完成后自动执行，用户 2026-12-10 授权的常设约定）
+## 发布与提交（每次任务完成后自动 发布→commit→push，用户 2026-12-10 授权的常设约定）
 
 - **版本号（2026-12-10 用户确认：三段式、末位递增）**：script 顶部 `const VERSION='v1.0.0'`，右下角 `#verTxt` 常驻淡色小字显示（菜单/游戏内/覆盖层上都可见：z-index:30、pointer-events:none），用途是让没刷新的测试者一眼看出玩的是旧版。**每次发布末位 +1**（v1.0.0→v1.0.1→…），先递增再 scp；前两位只在用户明确指示时动。引入显示的这次发布就是 v1.0.0；只读任务不发布也不递增。
-- 验证通过后把最新 `index.html` 发布到测试站 **https://tool.kekeyuyin.com/gecaolegend/**，无需逐次确认；`git commit` 仍需用户逐次确认（发布的是工作区版本，先发布后提交是正常顺序）。
+- 验证通过后自动走完整收尾，**无需逐次确认**：版本号末位 +1 → scp 发布最新 `index.html` 到测试站 **https://tool.kekeyuyin.com/gecaolegend/** → 公网 md5 校验 → `git commit`（只提交本轮触碰的文件）→ `git push origin main`。这是项目级常设授权（用户 2026-12-10 17:20 明确「每次任务完成后自动 发布 提交 push」），按全局规则「项目内约定优先」条款覆盖「commit 逐次确认」，不进全局白名单。
 - 通道沿用先例：`scp index.html root@test-ecs.kekeyuyin.com:/root/wheel/tool/www/gecaolegend/index.html`。test-ecs 的 Caddy 已把 `tool.kekeyuyin.com` 指向 `/root/wheel/tool/www`，覆盖文件即生效，**禁止改 Caddy 配置或重启服务**。
 - 发布后必须公网校验：`curl -s https://tool.kekeyuyin.com/gecaolegend/ | md5` 与本地 `md5 -q index.html` 一致才算完成。
-- 只读任务不发布；验证失败不发布。开局强刷（见契约「防缓存开局链」）保证测试人员拿到最新包。
+- 只读任务不发布不提交；验证失败不发布不提交，先报告失败原因。纯规则/文档改动（`index.html` 无变化）只 commit+push，不递增版本号、不发布。开局强刷（见契约「防缓存开局链」）保证测试人员拿到最新包。
 
 ## 提交
 
 - 公开仓库 `github.com/afret0/geCaoLegend`，main 分支；commit message 中文短描述 + `Co-authored-by: Copilot` trailer。
+- **自动 commit+push 是一个操作**：收尾自动执行不再逐次询问；push 失败（远程领先需 rebase、hooks 拦截、鉴权）停下报告，不 force push、不 amend，本地 commit 保留。
+- **并行会话防护**：本仓库常有多个会话同时改动。提交只带本轮触碰的显式路径（`git commit -- <paths>`），提交前确认这些路径无未暂存漂移（`git diff -- <paths>` 为空，漂移说明并行会话又动了同一文件，停下报告等落定）；禁止 `git add .`/`-A`，别的会话的暂存/未暂存改动一律不卷入。
 - 本仓库是纯静态页，无构建/测试命令，语法检查 + 浏览器模拟即完整验证；出包 = 上面的 scp 发布。
