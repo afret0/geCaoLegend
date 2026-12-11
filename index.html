@@ -181,7 +181,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.41';
+const VERSION='v1.0.42';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -556,7 +556,7 @@ const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0,mLeft:0,mCd:0}));
 const parts=mkPool(320,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,color:'',r:0}));
 const texts=mkPool(90,()=>({x:0,y:0,txt:'',life:0,color:'',size:0}));
-const effects=mkPool(72,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:'',color:''}));
+const effects=mkPool(96,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:'',color:''}));
 const items=mkPool(16,()=>({x:0,y:0,kind:'',guar:false,born:0}));
 const sepGrid=new Map();
 const pets=[];
@@ -1706,6 +1706,7 @@ function update(dt){
         q.life=q.maxLife=rand(0.5,0.8);
         q.color=Math.random()<0.5?'#9fe07a':'#d8f0a0';q.r=rand(1.5,2.5);
       }
+      if(Math.random()<0.5)spawnText(G.px+rand(-10,10),G.py-22,'✚','#9fe07a',13);
     }
   }
   for(const id in G.skills){
@@ -4891,6 +4892,20 @@ function drawCharPreview(){
       ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(G.px,G.py,35,0,TAU);ctx.stroke();
       ctx.lineWidth=1;
+    }
+    if(G.skills.heal&&G.hp<G.maxHp){
+      const hp2=0.5+0.5*Math.sin(G.t*5);
+      const hg=ctx.createRadialGradient(G.px,G.py,4,G.px,G.py,30);
+      hg.addColorStop(0,`rgba(159,224,122,${0.08+0.05*hp2})`);
+      hg.addColorStop(1,'rgba(159,224,122,0)');
+      ctx.fillStyle=hg;
+      ctx.beginPath();ctx.arc(G.px,G.py,30,0,TAU);ctx.fill();
+      ctx.strokeStyle=`rgba(159,224,122,${0.28+0.16*hp2})`;
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(G.px,G.py,24+hp2*2.5,0,TAU);ctx.stroke();
+      ctx.strokeStyle=`rgba(216,240,160,${0.18+0.12*hp2})`;
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(G.px,G.py,19+Math.sin(G.t*5+1.2)*1.5,0,TAU);ctx.stroke();
     }
     if(G.hideT>0)ctx.globalAlpha=0.45;
     const ps=getPlayerPix(),psc=60/Math.max(ps.w,ps.h),pdw=ps.w*psc,pdh=ps.h*psc;
