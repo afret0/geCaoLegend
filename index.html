@@ -183,7 +183,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.50';
+const VERSION='v1.0.51';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -221,7 +221,7 @@ const SKILLS={
   bind:{name:'困魔咒',desc:'法阵困魔，定住阵内怪物（远征解锁）',rarity:'e',cls:'taoist',chapter:true},
   smite:{name:'攻杀剑术',desc:'凝聚破坏力重击最强之敌，专克精英头目',rarity:'c',cls:'warrior'},
   tenslash:{name:'十方斩',desc:'旋转剑光横扫周身一圈敌人',rarity:'e',cls:'warrior'},
-  moonwave:{name:'月魂灵波',desc:'向怪物最密的方向射出巨大月牙灵波，贯穿沿途所有敌人直至飞出屏幕',rarity:'r',cls:'taoist'},
+  moonwave:{name:'月魂灵波',desc:'向怪物最密的方向射出巨大月牙灵波，贯穿沿途所有敌人直至飞出屏幕，升级月牙更宽',rarity:'r',cls:'taoist'},
   darktalisman:{name:'灭魂火符',desc:'三张暗黑火符爆炸溅射，灵魂火符的加强武功',rarity:'l',cls:'taoist'}
 };
 const MAX_SKILL_LV=5;
@@ -258,7 +258,7 @@ const SKILL_LV_TXT={
   bind:(a,b)=>`困魔 ${(2.5+0.3*a).toFixed(1)}→${(2.5+0.3*b).toFixed(1)} 秒 · 法阵 ${90+10*a}→${90+10*b}`,
   smite:(a,b)=>`重击 ${30+9*a}→${30+9*b} · 索敌 ${300+20*a}→${300+20*b}`,
   tenslash:(a,b)=>`剑光 ${20+6*a}→${20+6*b} · 半径 ${130+15*a}→${130+15*b}`,
-  moonwave:(a,b)=>`灵波 ${30+10*a}→${30+10*b} · 月牙全屏穿透`,
+  moonwave:(a,b)=>`灵波 ${30+10*a}→${30+10*b} · 月牙半径 ${16+12*a}→${16+12*b}`,
   darktalisman:(a,b)=>`暗符 3 张爆炸 · 符伤 ${40+13*a}→${40+13*b} · 爆径 ${55+5*a}→${55+5*b}`
 };
 function skillUpSub(id,lv){
@@ -1223,6 +1223,7 @@ function castSkill(id){
     case 'moonwave':{
       const list=aliveEnemies();
       if(!list.length){G.cd[id]=0.15;return}
+      const moonR=16+12*lv;
       let bestA=0,bestN=-1,bestD=1e18;
       for(const t of list){
         const dx=t.x-G.px,dy=t.y-G.py,ang=Math.atan2(dy,dx),ux=Math.cos(ang),uy=Math.sin(ang);
@@ -1230,13 +1231,13 @@ function castSkill(id){
         for(const o of list){
           const rx=o.x-G.px,ry=o.y-G.py;
           if(rx*ux+ry*uy<-o.r)continue;
-          if(Math.abs(-rx*uy+ry*ux)<28+o.r)n++;
+          if(Math.abs(-rx*uy+ry*ux)<moonR+o.r)n++;
         }
         const d=dx*dx+dy*dy;
         if(n>bestN||(n===bestN&&d<bestD)){bestN=n;bestD=d;bestA=ang}
       }
       const dmg=(30+10*lv)*mul;
-      const p=fireProj(G.px,G.py,bestA,600,dmg,28,'#8fd6a0',false,1,3.0,'moonwave');
+      const p=fireProj(G.px,G.py,bestA,600,dmg,moonR,'#8fd6a0',false,1,3.0,'moonwave');
       if(p)p.hitMap=new Map();
       sfx('lightning');
       G.cd[id]=Math.max(1.8,2.6-0.15*lv);
