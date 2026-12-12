@@ -82,6 +82,10 @@ tr.me td{color:var(--rl);font-weight:bold}
 .eqCell b{font-size:12px;color:var(--dim);font-weight:normal}
 .eqCell.on b{color:var(--gold)}
 .eqCell .eqLv{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+.eqFrag{font-size:10px;color:var(--dim)}
+.eqMax{font-size:10px;color:var(--gold)}
+.mergeBtn{margin-top:3px;padding:3px 10px;font-size:11px;background:#3a2c14;color:var(--gold);border:1px solid var(--gold);border-radius:6px;cursor:pointer;letter-spacing:1px}
+.mergeBtn:hover{background:#54401e}
 .atGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 .atRow{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px dashed rgba(94,71,44,.35);padding:3px 2px}
 .atRow span{color:var(--dim)}
@@ -181,7 +185,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.42';
+const VERSION='v1.0.43';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -267,38 +271,38 @@ const CLASSES={
   warrior:{name:'战士',tag:'近身刀砍 · 血厚抗揍',color:'#e05a4a',icon:'⚔',hp:150,startSkill:'blade',itemKey:'para',
     blurb:'挥刀近战贴身收割<br>气血 150 · 受伤 -20% · 攻击 +25%<br>专属掉落：麻痹戒指',
     gear:{
-      weapon:{slot:'武器',names:['炼狱','井中月','裁决之杖','屠龙','皓月战刃','热血战刃'],desc:'攻击 +12%'},
-      slot6:{slot:'头盔',names:['骷髅头盔','记忆头盔','圣战头盔','天龙盔','皓月头盔','热血头盔'],desc:'气血上限 +15'},
-      necklace:{slot:'项链',names:['绿色项链','圣战项链','天龙项链','镇天项链','皓月项链','热血项链'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
-      bracelet:{slot:'手镯',names:['死神手套','骑士手镯','圣战手镯','天龙护腕','皓月手镯','热血手镯'],desc:'拾取范围 +25% · 移速 +6%'},
-      armor:{slot:'盔甲',names:['战神盔甲','雷霆战甲','圣战宝甲','天龙圣甲','皓月宝甲','热血宝甲'],desc:'受到伤害 -8%'},
-      ring:{slot:'戒指',names:['力量戒指','圣战戒指','天龙戒指','狂风戒指','皓月戒指','热血戒指'],desc:'技能冷却 -8%'},
-      belt:{slot:'腰带',names:['布腰带','铁腰带','圣战腰带','天龙腰带','皓月腰带','热血腰带'],desc:'气血上限 +20'},
-      boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴'],desc:'移动速度 +6%'}
+      weapon:{slot:'武器',names:['炼狱','井中月','裁决之杖','屠龙','皓月战刃','热血战刃','霸者之刃','开天'],desc:'攻击 +12%'},
+      slot6:{slot:'头盔',names:['骷髅头盔','记忆头盔','圣战头盔','天龙盔','皓月头盔','热血头盔','霸者头盔','神龙头盔'],desc:'气血上限 +15'},
+      necklace:{slot:'项链',names:['绿色项链','圣战项链','天龙项链','镇天项链','皓月项链','热血项链','霸者项链','神龙项链'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
+      bracelet:{slot:'手镯',names:['死神手套','骑士手镯','圣战手镯','天龙护腕','皓月手镯','热血手镯','霸者手镯','神龙手镯'],desc:'拾取范围 +25% · 移速 +6%'},
+      armor:{slot:'盔甲',names:['战神盔甲','雷霆战甲','圣战宝甲','天龙圣甲','皓月宝甲','热血宝甲','霸者宝甲','神龙宝甲'],desc:'受到伤害 -8%'},
+      ring:{slot:'戒指',names:['力量戒指','圣战戒指','天龙戒指','狂风戒指','皓月戒指','热血戒指','霸者戒指','神龙戒指'],desc:'技能冷却 -8%'},
+      belt:{slot:'腰带',names:['布腰带','铁腰带','圣战腰带','天龙腰带','皓月腰带','热血腰带','霸者腰带','神龙腰带'],desc:'气血上限 +20'},
+      boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴','霸者战靴','神龙战靴'],desc:'移动速度 +6%'}
     }},
   mage:{name:'法师',tag:'远程法术 · 玻璃大炮',color:'#7db8ff',icon:'🔥',hp:100,startSkill:'fireball',itemKey:'ring',
     blurb:'雷火轰炸全屏收割<br>输出最高 · 身板最脆（升级气血 +3/级 · 强身减半）<br>专属掉落：护身戒指',
     gear:{
-      weapon:{slot:'武器',names:['血饮','骨玉权杖','嗜魂法杖','镇天','皓月法杖','热血法杖'],desc:'魔法 +12%'},
-      slot6:{slot:'披风',names:['恶魔披风','法神披风','凤天魔衣','霓裳羽衣','皓月披风','热血披风'],desc:'魔法 +15%'},
-      necklace:{slot:'项链',names:['恶魔铃铛','法神项链','凤天项链','镇天项链','皓月项链','热血项链'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
-      bracelet:{slot:'手镯',names:['龙之手镯','法神手镯','凤天手镯','镇天护腕','皓月手镯','热血手镯'],desc:'拾取范围 +25% · 移速 +6%'},
-      armor:{slot:'盔甲',names:['恶魔长袍','法神披甲','凤天魔甲','镇天法袍','皓月法袍','热血法袍'],desc:'受到伤害 -8%'},
-      ring:{slot:'戒指',names:['红宝石戒指','紫碧螺','法神戒指','凤天戒指','皓月戒指','热血戒指'],desc:'技能冷却 -8%'},
-      belt:{slot:'腰带',names:['布腰带','铁腰带','圣战腰带','天龙腰带','皓月腰带','热血腰带'],desc:'气血上限 +20'},
-      boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴'],desc:'移动速度 +6%'}
+      weapon:{slot:'武器',names:['血饮','骨玉权杖','嗜魂法杖','镇天','皓月法杖','热血法杖','霸者法杖','神龙法杖'],desc:'魔法 +12%'},
+      slot6:{slot:'披风',names:['恶魔披风','法神披风','凤天魔衣','霓裳羽衣','皓月披风','热血披风','霸者披风','神龙披风'],desc:'魔法 +15%'},
+      necklace:{slot:'项链',names:['恶魔铃铛','法神项链','凤天项链','镇天项链','皓月项链','热血项链','霸者项链','神龙项链'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
+      bracelet:{slot:'手镯',names:['龙之手镯','法神手镯','凤天手镯','镇天护腕','皓月手镯','热血手镯','霸者手镯','神龙手镯'],desc:'拾取范围 +25% · 移速 +6%'},
+      armor:{slot:'盔甲',names:['恶魔长袍','法神披甲','凤天魔甲','镇天法袍','皓月法袍','热血法袍','霸者法袍','神龙法袍'],desc:'受到伤害 -8%'},
+      ring:{slot:'戒指',names:['红宝石戒指','紫碧螺','法神戒指','凤天戒指','皓月戒指','热血戒指','霸者戒指','神龙戒指'],desc:'技能冷却 -8%'},
+      belt:{slot:'腰带',names:['布腰带','铁腰带','圣战腰带','天龙腰带','皓月腰带','热血腰带','霸者腰带','神龙腰带'],desc:'气血上限 +20'},
+      boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴','霸者战靴','神龙战靴'],desc:'移动速度 +6%'}
     }},
   taoist:{name:'道士',tag:'召唤施毒 · 辅助全能',color:'#8fd6a0',icon:'☯',hp:100,startSkill:'talisman',itemKey:'gray',
     blurb:'召唤大军 + 毒染易伤<br>召唤与毒伤 +20% · 治愈隐身保命<br>专属掉落：灰色毒粉',
     gear:{
-      weapon:{slot:'武器',names:['无极棍','龙纹剑','逍遥扇','玄天','皓月道扇','热血道扇'],desc:'道术 +12%'},
-      slot6:{slot:'护身符',names:['道符','心灵护符','天尊护符','玄天符','皓月护符','热血护符'],desc:'召唤与毒伤 +15%'},
-      necklace:{slot:'项链',names:['灵魂项链','天尊项链','玄天项链','镇天项链','皓月项链','热血项链'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
-      bracelet:{slot:'手镯',names:['三眼手镯','天尊手镯','玄天手镯','镇天护腕','皓月手镯','热血手镯'],desc:'拾取范围 +25% · 移速 +6%'},
-      armor:{slot:'盔甲',names:['幽灵战衣','天尊道袍','玄天道袍','镇天道袍','皓月道袍','热血道袍'],desc:'受到伤害 -8%'},
-      ring:{slot:'戒指',names:['泰坦戒指','天尊戒指','玄天戒指','凤天戒指','皓月戒指','热血戒指'],desc:'技能冷却 -8%'},
-      belt:{slot:'腰带',names:['布腰带','铁腰带','圣战腰带','天龙腰带','皓月腰带','热血腰带'],desc:'气血上限 +20'},
-      boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴'],desc:'移动速度 +6%'}
+      weapon:{slot:'武器',names:['无极棍','龙纹剑','逍遥扇','玄天','皓月道扇','热血道扇','霸者道扇','神龙道扇'],desc:'道术 +12%'},
+      slot6:{slot:'护身符',names:['道符','心灵护符','天尊护符','玄天符','皓月护符','热血护符','霸者护符','神龙护符'],desc:'召唤与毒伤 +15%'},
+      necklace:{slot:'项链',names:['灵魂项链','天尊项链','玄天项链','镇天项链','皓月项链','热血项链','霸者项链','神龙项链'],desc:'暴击率 +8%（暴击 2 倍伤害）'},
+      bracelet:{slot:'手镯',names:['三眼手镯','天尊手镯','玄天手镯','镇天护腕','皓月手镯','热血手镯','霸者手镯','神龙手镯'],desc:'拾取范围 +25% · 移速 +6%'},
+      armor:{slot:'盔甲',names:['幽灵战衣','天尊道袍','玄天道袍','镇天道袍','皓月道袍','热血道袍','霸者道袍','神龙道袍'],desc:'受到伤害 -8%'},
+      ring:{slot:'戒指',names:['泰坦戒指','天尊戒指','玄天戒指','凤天戒指','皓月戒指','热血戒指','霸者戒指','神龙戒指'],desc:'技能冷却 -8%'},
+      belt:{slot:'腰带',names:['布腰带','铁腰带','圣战腰带','天龙腰带','皓月腰带','热血腰带','霸者腰带','神龙腰带'],desc:'气血上限 +20'},
+      boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴','霸者战靴','神龙战靴'],desc:'移动速度 +6%'}
     }}
 };
 const CUR_CLASS=()=>CLASSES[G.cls];
@@ -565,7 +569,7 @@ const G={
   px:0,py:0,hp:100,maxHp:100,level:1,xp:0,xpNext:5,
   buffT:0,hurtFlash:0,shake:0,shield:false,power:false,leechT:0,leechAcc:0,healT:0,revive:0,invT:0,
   paraT:0,grayT:0,hideT:0,hideAlert:0,msCd:0,
-  skills:{},gear:{weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0},cd:{},curse:0,cult:0,
+  skills:{},gear:{weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0},bag:{weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0},cd:{},curse:0,cult:0,
   hex:{atk:0,hp:0,spd:0,pick:0,cdr:0,def:0},chBossCount:0,petCards:{skeleton:0,tiger:0,qilin:0,moon:0,dragon:0},
   face:1,stride:0,gait:0,
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
@@ -1351,10 +1355,10 @@ function rollChoices(avoid,skillCap){
   const gearLines=clsGear();
   for(const g in gearLines){
     const lv=G.gear[g],line=gearLines[g];
-    if(lv+1<line.names.length){
-      const rar=lv>=2?'e':lv>=1?'r':'c';
-      cands.push({w:(g==='belt'||g==='boots')?30:70,c:{kind:'gear',gear:g,title:line.names[lv+1],sub:`${line.slot}进阶 · ${line.desc}`,rarity:rar}});
-    }
+    if(lv>=line.names.length||G.bag[g]>=2)continue;
+    const rar=lv>=2?'e':lv>=1?'r':'c';
+    const sub=lv===0?`${line.slot} · ${line.desc} · 获得即穿戴`:`${line.slot}材料 · 身上1+背包${G.bag[g]} · 3件合${line.names[lv]}`;
+    cands.push({w:(g==='belt'||g==='boots')?30:70,c:{kind:'gear',gear:g,title:line.names[Math.max(0,lv-1)],sub,rarity:rar}});
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:`${dmgName()} +25% · 受到伤害 +20%（最多 3 层）`,rarity:'e'}});
   cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:`装备进阶 · ${dmgName()} +2%`,rarity:'l'}});
@@ -1491,9 +1495,8 @@ function applyCard(c){
   if(c.kind==='new')G.skills[c.skill]=1;
   else if(c.kind==='up')G.skills[c.skill]++;
   else if(c.kind==='gear'){
-    G.gear[c.gear]++;
-    const hpGain=(c.gear==='belt'?20:0)+(c.gear==='slot6'&&G.cls==='warrior'?15:0);
-    if(hpGain){G.maxHp+=hpGain;G.hp+=hpGain}
+    if(G.gear[c.gear]===0)equipGear(c.gear);
+    else G.bag[c.gear]++;
   }
   else if(c.kind==='heal')G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.3);
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
@@ -1502,6 +1505,21 @@ function applyCard(c){
   else if(c.kind==='pet'){G.petCards[c.pet]++;syncPets()}
   if(c.skill==='skeleton')syncPets();
   refreshBuildBar();
+}
+function equipGear(g){
+  G.gear[g]++;
+  const hpGain=(g==='belt'?20:0)+(g==='slot6'&&G.cls==='warrior'?15:0);
+  if(hpGain){G.maxHp+=hpGain;G.hp+=hpGain}
+}
+function mergeGear(g){
+  const line=clsGear()[g];
+  if(G.gear[g]<1||G.gear[g]>=line.names.length||G.bag[g]<2)return;
+  G.bag[g]=0;
+  equipGear(g);
+  banner('⚒ 合成 '+line.names[G.gear[g]-1]+' ★'+G.gear[g]);
+  sfx('card');
+  refreshBuildBar();
+  renderCharPanel();
 }
 function pickCard(i){
   if(G.state!=='levelup'||!G.choices||!G.choices[i])return;
@@ -1521,7 +1539,7 @@ function resetGame(){
   G.px=0;G.py=0;G.hp=cls.hp;G.maxHp=cls.hp;G.level=1;G.xp=0;G.xpNext=xpNeed(1);
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
   G.paraT=0;G.grayT=0;G.hideT=0;G.hideAlert=0;G.msCd=0;
-  G.skills={};G.skills[cls.startSkill]=1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
+  G.skills={};G.skills[cls.startSkill]=1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.bag={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
   G.hex={atk:0,hp:0,spd:0,pick:0,cdr:0,def:0};G.chBossCount=0;G.petCards={skeleton:0,tiger:0,qilin:0,moon:0,dragon:0};
   G.face=1;G.stride=0;G.gait=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
@@ -1989,7 +2007,8 @@ function refreshBuildBar(){
   let h=`<div class="bbCell on"><span>职业</span><b style="color:${cls.color}">${cls.name}</b></div>`;
   for(const g in gearLines){
     const line=gearLines[g],lv=G.gear[g];
-    h+=`<div class="bbCell${lv>0?' on':''}"><span>${line.slot}</span><b>${lv>0?'★'+lv:'—'}</b></div>`;
+    const frag=G.bag[g]>=2?' <span style="color:var(--gold)">⚒可合</span>':(G.bag[g]>0?' '+G.bag[g]+'/2':'');
+    h+=`<div class="bbCell${lv>0?' on':''}"><span>${line.slot}</span><b>${lv>0?'★'+lv+frag:'—'}</b></div>`;
   }
   if(G.cult>0)h+=`<div class="bbCell on l"><span>热血修炼</span><b>★${G.cult}</b></div>`;
   for(const kd of PETS_LINE)if(G.petCards[kd.kind]>0)h+=`<div class="bbCell on l"><span>召兽·${kd.name}</span><b>★${G.petCards[kd.kind]}</b></div>`;
@@ -2005,7 +2024,10 @@ function renderCharPanel(){
   $('charTitle').textContent='角色 · '+playerName();
   const eq=Object.keys(gearLines).map(g=>{
     const line=gearLines[g],lv=G.gear[g];
-    return `<div class="eqCell${lv>0?' on':''}"><span class="eqSlot">${line.slot}</span><b>${lv>0?line.names[lv-1]:'未装备'}</b><span class="eqLv">${lv>0?'★'+lv+' / '+line.names.length:'—'}</span></div>`;
+    const can=lv>0&&lv<line.names.length&&G.bag[g]>=2;
+    const frag=lv>0&&lv<line.names.length?`<span class="eqFrag">碎片 ${G.bag[g]}/2 · 身上算1件</span>`:'';
+    const act=can?`<button class="mergeBtn" data-g="${g}">⚒ 合成 ${line.names[lv]}</button>`:(lv>=line.names.length?'<span class="eqMax">已顶级</span>':'');
+    return `<div class="eqCell${lv>0?' on':''}"><span class="eqSlot">${line.slot}</span><b>${lv>0?line.names[lv-1]:'未装备'}</b><span class="eqLv">${lv>0?'★'+lv+' / '+line.names.length:'—'}</span>${frag}${act}</div>`;
   }).join('');
   const rows=[
     ['职业',`<span style="color:${cls.color}">${cls.icon} ${cls.name}</span>`],['等级','Lv.'+G.level],
@@ -2026,6 +2048,7 @@ function renderCharPanel(){
   const sk=Object.keys(G.skills).filter(id=>G.skills[id]>0)
     .map(id=>`<span class="skChip ${SKILLS[id].rarity}">${SKILLS[id].name} <b>Lv${G.skills[id]}</b></span>`).join('');
   $('charBody').innerHTML=`<div class="charPreview"><canvas id="charCv" width="300" height="300"></canvas></div><div class="eqGrid">${eq}</div><div class="atGrid">${rowsHtml}</div><div class="skRow">${sk}</div>`;
+  $('charBody').querySelectorAll('.mergeBtn').forEach(b=>b.addEventListener('click',()=>mergeGear(b.dataset.g)));
   drawCharPreview();
 }
 function openCharPanel(){
@@ -4438,9 +4461,9 @@ function composePlayer(cls,g){
   if(g.armor===0)apply({y:7,pal:PLAYER_CAPE[cls].pal,rows:PLAYER_CAPE[cls].rows});
   apply(sl6[Math.min(g.slot6,sl6.length-1)]);
   apply(wpn[Math.min(g.weapon,wpn.length-1)]);
-  if(g.necklace>0){pal.N=PLAYER_JEW.necklace[cls][g.necklace-1];grid[8][10]='N';grid[8][11]='N';grid[8][12]='N';grid[8][13]='N';grid[9][11]='N';}
-  if(g.bracelet>0){pal.z=PLAYER_JEW.bracelet[g.bracelet-1];grid[15][17]='z';}
-  if(g.ring>0){pal.R=PLAYER_JEW.ring[g.ring-1];grid[17][18]='R';}
+  if(g.necklace>0){pal.N=PLAYER_JEW.necklace[cls][Math.min(g.necklace,PLAYER_JEW.necklace[cls].length)-1];grid[8][10]='N';grid[8][11]='N';grid[8][12]='N';grid[8][13]='N';grid[9][11]='N';}
+  if(g.bracelet>0){pal.z=PLAYER_JEW.bracelet[Math.min(g.bracelet,PLAYER_JEW.bracelet.length)-1];grid[15][17]='z';}
+  if(g.ring>0){pal.R=PLAYER_JEW.ring[Math.min(g.ring,PLAYER_JEW.ring.length)-1];grid[17][18]='R';}
   const rows=grid.map(r=>r.join(''));
   const legs=cls==='warrior'?base.legs:rows.slice(23,27).concat(base.legs.slice(4));
   return {pal,rows,legs};
