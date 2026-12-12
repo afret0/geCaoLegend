@@ -185,7 +185,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.43';
+const VERSION='v1.0.44';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -235,7 +235,7 @@ const PETS_LINE=[
   {kind:'dragon',name:'青龙',dmg:30,size:1.61,aura:'110,230,220',fx:'#8fe8d8'}
 ];
 const PET_CARD_MAX=3;
-const PET_CLEAVE_R=170,PET_CLEAVE_MUL=1.0;
+const PET_CLEAVE_R=170,PET_CLEAVE_MUL=1.0,PET_CULT_K=0.08;
 const PET_BY_KIND={};for(const kd of PETS_LINE)PET_BY_KIND[kd.kind]=kd;
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
@@ -1281,7 +1281,7 @@ function updatePets(dt){
   const claims=new Map();
   for(let pi=0;pi<pets.length;pi++){
     const p=pets[pi],kd=PET_BY_KIND[p.kind];
-    const dmg=kd.dmg*dmgMul()*summonMul();
+    const dmg=kd.dmg*dmgMul()*summonMul()*(1+PET_CULT_K*G.cult);
     p.cd-=dt;
     p.lunge=Math.max(0,p.lunge-dt);
     p.born=Math.max(0,p.born-dt);
@@ -1409,6 +1409,8 @@ function rollChoices(avoid,skillCap){
   }
   const picks=[];
   let skillN=0;
+  const cultIdx=pool.findIndex(x=>x.c.kind==='cult');
+  if(cultIdx>=0)picks.push(pool.splice(cultIdx,1)[0].c);
   while(picks.length<3&&pool.length){
     let total=0;for(const c of pool)total+=c.w;
     let r=Math.random()*total,idx=0;
