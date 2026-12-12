@@ -84,8 +84,6 @@ tr.me td{color:var(--rl);font-weight:bold}
 .eqCell .eqLv{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
 .eqFrag{font-size:10px;color:var(--dim)}
 .eqMax{font-size:10px;color:var(--gold)}
-.mergeBtn{margin-top:3px;padding:3px 10px;font-size:11px;background:#3a2c14;color:var(--gold);border:1px solid var(--gold);border-radius:6px;cursor:pointer;letter-spacing:1px}
-.mergeBtn:hover{background:#54401e}
 .atGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 .atRow{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px dashed rgba(94,71,44,.35);padding:3px 2px}
 .atRow span{color:var(--dim)}
@@ -185,7 +183,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.48';
+const VERSION='v1.0.49';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -1368,7 +1366,7 @@ function rollChoices(avoid,skillCap){
     const lv=G.gear[g],line=gearLines[g];
     if(lv>=line.names.length||G.bag[g]>=2)continue;
     const rar=lv>=2?'e':lv>=1?'r':'c';
-    const sub=lv===0?`${line.slot} · ${line.desc} · 获得即穿戴`:`${line.slot}材料 · 身上1+背包${G.bag[g]} · 3件合${line.names[lv]}`;
+    const sub=lv===0?`${line.slot} · ${line.desc} · 获得即穿戴`:`${line.slot}材料 · 身上1+背包${G.bag[g]} · 集满3件自动合成${line.names[lv]}`;
     cands.push({w:(g==='belt'||g==='boots')?30:70,c:{kind:'gear',gear:g,title:line.names[Math.max(0,lv-1)],sub,rarity:rar}});
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:`${dmgName()} +25% · 受到伤害 +20%（最多 3 层）`,rarity:'e'}});
@@ -1509,7 +1507,7 @@ function applyCard(c){
   else if(c.kind==='up')G.skills[c.skill]++;
   else if(c.kind==='gear'){
     if(G.gear[c.gear]===0)equipGear(c.gear);
-    else G.bag[c.gear]++;
+    else{G.bag[c.gear]++;if(G.bag[c.gear]>=2)mergeGear(c.gear)}
   }
   else if(c.kind==='heal')G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.3);
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
@@ -2033,7 +2031,7 @@ function refreshBuildBar(){
   let h=`<div class="bbCell on"><span>职业</span><b style="color:${cls.color}">${cls.name}</b></div>`;
   for(const g in gearLines){
     const line=gearLines[g],lv=G.gear[g];
-    const frag=G.bag[g]>=2?' <span style="color:var(--gold)">⚒可合</span>':(G.bag[g]>0?' '+G.bag[g]+'/2':'');
+    const frag=G.bag[g]>0?' '+G.bag[g]+'/2':'';
     h+=`<div class="bbCell${lv>0?' on':''}"><span>${line.slot}</span><b>${lv>0?'★'+lv+frag:'—'}</b></div>`;
   }
   if(G.cult>0)h+=`<div class="bbCell on l"><span>热血修炼</span><b>★${G.cult}</b></div>`;
@@ -2050,9 +2048,8 @@ function renderCharPanel(){
   $('charTitle').textContent='角色 · '+playerName();
   const eq=Object.keys(gearLines).map(g=>{
     const line=gearLines[g],lv=G.gear[g];
-    const can=lv>0&&lv<line.names.length&&G.bag[g]>=2;
-    const frag=lv>0&&lv<line.names.length?`<span class="eqFrag">碎片 ${G.bag[g]}/2 · 身上算1件</span>`:'';
-    const act=can?`<button class="mergeBtn" data-g="${g}">⚒ 合成 ${line.names[lv]}</button>`:(lv>=line.names.length?'<span class="eqMax">已顶级</span>':'');
+    const frag=lv>0&&lv<line.names.length?`<span class="eqFrag">碎片 ${G.bag[g]}/2 · 集满自动合成</span>`:'';
+    const act=lv>=line.names.length?'<span class="eqMax">已顶级</span>':'';
     return `<div class="eqCell${lv>0?' on':''}"><span class="eqSlot">${line.slot}</span><b>${lv>0?line.names[lv-1]:'未装备'}</b><span class="eqLv">${lv>0?'★'+lv+' / '+line.names.length:'—'}</span>${frag}${act}</div>`;
   }).join('');
   const rows=[
@@ -2074,7 +2071,6 @@ function renderCharPanel(){
   const sk=Object.keys(G.skills).filter(id=>G.skills[id]>0)
     .map(id=>`<span class="skChip ${SKILLS[id].rarity}">${SKILLS[id].name} <b>Lv${G.skills[id]}</b></span>`).join('');
   $('charBody').innerHTML=`<div class="charPreview"><canvas id="charCv" width="300" height="300"></canvas></div><div class="eqGrid">${eq}</div><div class="atGrid">${rowsHtml}</div><div class="skRow">${sk}</div>`;
-  $('charBody').querySelectorAll('.mergeBtn').forEach(b=>b.addEventListener('click',()=>mergeGear(b.dataset.g)));
   drawCharPreview();
 }
 function openCharPanel(){
