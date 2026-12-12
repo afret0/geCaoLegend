@@ -72,6 +72,8 @@ tr.me td{color:var(--rl);font-weight:bold}
 .bbCell.sk.r{border-color:rgba(91,155,213,.5)}
 .bbCell.sk.e{border-color:rgba(176,122,213,.5)}
 .bbCell.sk.l{border-color:rgba(232,163,61,.6)}
+#charOv{justify-content:flex-start}
+#charOv .panel{margin:auto 0}
 #charBody{display:flex;flex-direction:column;gap:12px;width:100%}
 .charPreview{display:flex;justify-content:center;background:radial-gradient(circle at 50% 60%,rgba(209,183,127,.08),transparent 70%);border:1px solid var(--line);border-radius:10px;padding:4px 0}
 #charCv{width:150px;height:150px}
@@ -195,7 +197,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.52';
+const VERSION='v1.0.53';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -207,12 +209,15 @@ const poisonDur=lv=>3.5+0.5*lv;
 const meteorCount=lv=>1+(lv>=3)+(lv>=5);
 const meteorR=lv=>100+20*Math.floor(lv/2);
 const meteorDmg=lv=>[0,24,32,20,24,20][lv];
+const BLADE_SPLASH_MUL=0.8;
+const tenslashR=lv=>150+18*lv;
+const tenslashDmg=lv=>24+7*lv;
 const EARLY_LEGEND_T=300,EARLY_LEGEND_MUL=0.05;
 const SECOND_SKILL_MUL=0.3;
 const RARITY={c:{label:'普通',w:100},r:{label:'稀有',w:60},e:{label:'史诗',w:35},l:{label:'传说',w:18}};
 const SKILLS={
   fireball:{name:'火球术',desc:'自动向最近的怪物发射火球',rarity:'c',cls:'mage'},
-  blade:{name:'半月弯刀',desc:'挥刀横扫正面半圆，主目标全额、余敌溅射60%',rarity:'c',cls:'warrior'},
+  blade:{name:'半月弯刀',desc:`挥刀横扫正面半圆，主目标全额、余敌溅射${BLADE_SPLASH_MUL*100}%`,rarity:'c',cls:'warrior'},
   firewall:{name:'火墙',desc:'脚下燃起火圈灼烧怪物，等级提升范围更大',rarity:'r',cls:'mage'},
   lightning:{name:'雷电术',desc:'周期性引天雷轰击随机怪物',rarity:'r',cls:'mage'},
   talisman:{name:'灵魂火符',desc:'放出自动追踪的火符',rarity:'r',cls:'taoist'},
@@ -249,7 +254,7 @@ const PET_CLEAVE_R=170,PET_CLEAVE_MUL=1.0,PET_CULT_K=0.08;
 const PET_BY_KIND={};for(const kd of PETS_LINE)PET_BY_KIND[kd.kind]=kd;
 const SKILL_LV_TXT={
   fireball:(a,b)=>`火球 ${a}→${b} 发`,
-  blade:(a,b)=>`斩击 ${32+8*a}→${32+8*b} · 半径 ${170+15*a}→${170+15*b}`,
+  blade:(a,b)=>`斩击 ${32+8*a}→${32+8*b} · 半径 ${170+15*a}→${170+15*b} · 溅射 ${BLADE_SPLASH_MUL*100}%`,
   skyrend:(a,b)=>`重劈 ${60+18*a}→${60+18*b} · 波长 ${260+20*a}→${260+20*b}`,
   firewall:(a,b)=>`火圈半径 ${46+15*a}→${46+15*b} · 每跳 ${6+2*a}→${6+2*b}`,
   lightning:(a,b)=>`落雷 ${a}→${b} 道`,
@@ -269,7 +274,7 @@ const SKILL_LV_TXT={
   skyfire:(a,b)=>`天火 ${70+25*a}→${70+25*b}`,
   bind:(a,b)=>`困魔 ${(2.5+0.3*a).toFixed(1)}→${(2.5+0.3*b).toFixed(1)} 秒 · 法阵 ${90+10*a}→${90+10*b}`,
   smite:(a,b)=>`重击 ${30+9*a}→${30+9*b} · 索敌 ${300+20*a}→${300+20*b}`,
-  tenslash:(a,b)=>`剑光 ${20+6*a}→${20+6*b} · 半径 ${130+15*a}→${130+15*b}`,
+  tenslash:(a,b)=>`剑光 ${tenslashDmg(a)}→${tenslashDmg(b)} · 半径 ${tenslashR(a)}→${tenslashR(b)}`,
   moonwave:(a,b)=>`灵波 ${30+10*a}→${30+10*b} · 月牙半径 ${16+12*a}→${16+12*b}`,
   darktalisman:(a,b)=>`暗符 3 张爆炸 · 符伤 ${40+13*a}→${40+13*b} · 爆径 ${55+5*a}→${55+5*b}`
 };
@@ -593,6 +598,7 @@ window.__G=G;
 const dmgMul=()=>(1+0.12*G.gear.weapon)*(1+(G.cls==='mage'?0.15*G.gear.slot6:0))*(1+0.25*G.curse)*(1+0.02*G.cult)*(1+0.04*G.hex.atk)*(G.cls==='warrior'?1.25:1)*(G.buffT>0?1.3:1);
 const dmgName=()=>G.cls==='warrior'?'攻击':G.cls==='mage'?'魔法':'道术';
 const summonMul=()=>G.cls==='taoist'?(1+0.15*G.gear.slot6)*1.2:1;
+const petCultMul=()=>1+PET_CULT_K*G.cult;
 const takenMul=()=>(1-0.08*G.gear.armor)*(1-0.03*G.hex.def)*(G.cls==='warrior'?0.8:1)*(1+0.2*G.curse);
 const pickupR=()=>70*(1+0.25*G.gear.bracelet)*(1+0.15*G.hex.pick);
 const rawMoveSpeed=()=>175*(1+0.06*G.gear.bracelet)*(1+0.06*G.gear.boots)*(1+0.04*G.hex.spd);
@@ -951,11 +957,12 @@ function castSkill(id){
       if(!list.length){G.cd[id]=0.2;return}
       const n=Math.min(list.length,lv);
       for(let i=0;i<n;i++){
-        const e=list[Math.floor(Math.random()*list.length)];
+        const idx=Math.floor(Math.random()*list.length),e=list[idx];
         spawnEffect(e.x,e.y,0,0,0.32,'bolt','#cfe8ff');
         spawnEffect(e.x,e.y,0,26,0.3,'flash','#9cc8ff');
         spawnParts(e.x,e.y,'#cfe8ff',4);
         damageEnemy(e,(26+2*lv)*mul);
+        if(!e.alive)list.splice(idx,1);
       }
       sfx('lightning');
       G.cd[id]=Math.max(1,1.8-0.12*lv);
@@ -1098,7 +1105,7 @@ function castSkill(id){
         let da=Math.atan2(e.y-G.py,e.x-G.px)-ang;
         while(da>Math.PI)da-=TAU;
         while(da<-Math.PI)da+=TAU;
-        if(Math.abs(da)<=Math.PI/2)damageEnemy(e,e===tgt?dmg:dmg*0.8);
+        if(Math.abs(da)<=Math.PI/2)damageEnemy(e,e===tgt?dmg:dmg*BLADE_SPLASH_MUL);
       }
       sfx('slash');
       G.cd[id]=Math.max(0.8,1.04-0.05*lv);
@@ -1225,7 +1232,7 @@ function castSkill(id){
       break;
     }
     case 'tenslash':{
-      const R=150+18*lv,dmg=(24+7*lv)*mul;
+      const R=tenslashR(lv),dmg=tenslashDmg(lv)*mul;
       spawnEffect(G.px,G.py,G.t*2,R,0.35,'tenslash','#d8e6f0');
       for(const e of enemies){
         if(!e.alive)continue;
@@ -1306,7 +1313,7 @@ function updatePets(dt){
   const claims=new Map();
   for(let pi=0;pi<pets.length;pi++){
     const p=pets[pi],kd=PET_BY_KIND[p.kind];
-    const dmg=kd.dmg*dmgMul()*summonMul()*(1+PET_CULT_K*G.cult);
+    const dmg=kd.dmg*dmgMul()*summonMul()*petCultMul();
     p.cd-=dt;
     p.lunge=Math.max(0,p.lunge-dt);
     p.born=Math.max(0,p.born-dt);
@@ -1387,7 +1394,8 @@ function rollChoices(avoid,skillCap){
     cands.push({w:(g==='belt'||g==='boots')?30:70,c:{kind:'gear',gear:g,title:line.names[Math.max(0,lv-1)],sub,rarity:rar}});
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:`${dmgName()} +25% · 受到伤害 +20%（最多 3 层）`,rarity:'e'}});
-  cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:`装备进阶 · ${dmgName()} +2%`,rarity:'l'}});
+  const petBonus=G.cls==='taoist'?` · 召唤兽额外 +${PET_CULT_K*100}%/层`:'';
+  cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:`装备进阶 · ${dmgName()} +2%${petBonus}`,rarity:'l'}});
   for(const h of HEX)if(G.hex[h.key]<HEX_MAX&&!(h.key==='spd'&&moveCapped()))cands.push({w:40,c:{kind:'hex',hex:h.key,title:h.name,sub:h.key==='hp'&&G.cls==='mage'?'气血上限 +20':h.key==='atk'?dmgName()+' +4%':h.key==='spd'?h.sub+' · 封顶 '+MOVE_CAP:h.sub,rarity:'e'}});
   if(G.cls==='taoist'){
     const lv=G.skills.skeleton||0;
@@ -1693,6 +1701,10 @@ function toMenu(){
   $('menu').classList.remove('hidden');
   refreshMenu();
 }
+function pullPickup(o,dx,dy,d,dt){
+  const pull=Math.min(1,560*dt*2.6/Math.max(d,24));
+  o.x+=dx*pull;o.y+=dy*pull;
+}
 function update(dt){
   G.t+=dt;
   const si=sceneIdx();
@@ -1928,8 +1940,7 @@ function update(dt){
       const pull=900*dt/Math.max(d,30);
       o.x+=dx*pull;o.y+=dy*pull;
     }else if(d<pr){
-      const pull=560*dt/Math.max(d,24);
-      o.x+=dx*pull*2.6;o.y+=dy*pull*2.6;
+      pullPickup(o,dx,dy,d,dt);
     }else if(d<pr*3.5||(!o.chest&&!o.oil)){
       const pull=(o.chest||o.oil?26:13)*dt/Math.max(d,1);
       o.x+=dx*pull;o.y+=dy*pull;
@@ -1957,10 +1968,7 @@ function update(dt){
   for(const it of items){
     if(!it.alive)continue;
     const dx=G.px-it.x,dy=G.py-it.y,d=Math.hypot(dx,dy);
-    if(d<pr){
-      const pull=560*dt/Math.max(d,24);
-      it.x+=dx*pull*2.6;it.y+=dy*pull*2.6;
-    }
+    if(d<pr)pullPickup(it,dx,dy,d,dt);
     if(d<16){
       it.alive=false;
       if(it.kind==='ring'){
@@ -2085,6 +2093,7 @@ function renderCharPanel(){
     ['拾取范围',Math.round(pickupR())],['热血修炼',G.cult>0?'★'+G.cult+' · '+dmgName()+'+'+(2*G.cult)+'%':'无'],['恶魔契约',G.curse>0?'☠×'+G.curse:'无'],
     ['复活戒指',G.revive>0?'💫×'+G.revive:'无'],['职业被动',G.cls==='warrior'?'受伤-20% · 攻击+25%':G.cls==='taoist'?'召唤与毒伤 ×'+summonMul().toFixed(2):'升级气血 +3/级 · 强身减半']
   ];
+  if(G.cls==='taoist')rows.push(['召唤兽修炼','额外 ×'+petCultMul().toFixed(2)]);
   const hexOn=HEX.filter(hx=>G.hex[hx.key]>0);
   if(hexOn.length)rows.push(['属性强化',hexOn.map(hx=>hx.name+'★'+G.hex[hx.key]).join(' · ')]);
   const petOn=PETS_LINE.filter(kd=>G.petCards[kd.kind]>0);
@@ -5368,7 +5377,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
 cv.addEventListener('touchstart',e=>{
   e.preventDefault();
-  if(G.state==='resume'){G.state='play';return}
+  if(G.state==='resume')G.state='play';
   if(G.state!=='play')return;
   const t=e.changedTouches[0];
   if(G.joy.active)return;

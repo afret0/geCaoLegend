@@ -48,7 +48,15 @@
 - localStorage key：`gcl_name` / `gcl_board_v1` / `gcl_mute`，不新增持久化 key 除非用户同意。
 - **防缓存开局链**：http(s) 下点开始/再来一局/重新开始（含回车）走 `freshStart()` → `location.replace(path+'?t='+Date.now()+'&go=1&cls='+G.cls)` 强制取最新 HTML；页面加载检测到 `go=1` 即 `history.replaceState` 清参，**仅当 `cls` 合法**（warrior/mage/taoist 白名单正则）才自动 `startGame()`，否则停留主菜单等选职业（兼容旧缓存页不带 cls 的开局链）。`?t/go/cls` 是瞬态 URL 参数，不算持久化 key；`file://` 与 WebView 不刷新直接开局（零网络契约）。自动开局后 AudioContext 无手势处于 suspended，靠窗口级 pointerdown/keydown 调 `audioInit()`（幂等建 ctx，主菜单 BGM 也靠首次手势在此起播）+ resume，勿删。
 
+## Learnings
+
+- **多次随机索敌**：`aliveEnemies()` 是施放时的快照。雷电术每击杀一只就从本轮候选中移除它，仍允许重复命中活怪。固定随机数、5 只残血怪、Lv5 雷电应消灭 5 个不同目标；只看 `G.kills` 会漏掉「只死 1 只却记了 5 杀」。
+- **快吸**：经验球、宝箱、灯油及地面道具在拾取范围内用 `pullPickup`，位移比例不能超过 1。站定时用 20/30/60 FPS 各测距玩家 24.25px 的掉落；旧版在低帧下会反复越过玩家，不是拾取运气问题。聚灵珠与远距离缓飘走独立分支。
+- **触屏与角色面板**：解冻的 `touchstart` 同时初始化摇杆，不能切回 play 就 return。用同一触点从选卡或关面板后拖动应立即移动；375×667 和 667×375 下，角色面板滚动到顶能看到标题和人物，滚到底能点「继续战斗」。
+
 ## 验证方法（改完必跑）
+
+**v1.0.53 起以实际击杀为准，优先于下方历史数据**：931×698 CSS 像素、下述 180 秒模拟按多局均值验收，战士 230–265、法师 **265–275**、道士 240–270。每局 2 BOSS、屏外击杀和重复计杀都必须为 0（在 `killEnemy` 入口检查 `inView(e)` 和 `e.alive`）。旧法师 280–295 包含雷电重复计杀，不要靠调高伤害追旧基准。
 
 ```bash
 awk '/<script>/{f=1;next}/<\/script>/{f=0}f' index.html > /tmp/gcl_check.js && node --check /tmp/gcl_check.js
