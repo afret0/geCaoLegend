@@ -43,7 +43,7 @@ tr.me td{color:var(--rl);font-weight:bold}
 #hudC{font-size:clamp(18px,4vw,26px);color:var(--gold);text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
 #hudR{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;text-shadow:0 1px 2px #000}
 #hudR .row{display:flex;gap:6px;pointer-events:auto}
-.iconBtn{background:rgba(20,16,9,.7);border:1px solid var(--line);color:var(--gold);border-radius:8px;width:40px;height:40px;font-size:16px;cursor:pointer}
+.iconBtn{background:rgba(20,16,9,.7);border:1px solid var(--line);color:var(--gold);border-radius:8px;width:44px;height:44px;font-size:16px;cursor:pointer}
 #cardTitle{color:var(--gold);font-size:clamp(18px,4.5vw,26px);letter-spacing:2px;text-shadow:0 0 14px rgba(209,183,127,.4)}
 #cardRow{display:flex;gap:14px;justify-content:center;flex-wrap:nowrap;width:100%;max-width:720px}
 .cardCol{flex:1;min-width:0;max-width:220px;display:flex;flex-direction:column;gap:8px}
@@ -100,6 +100,18 @@ tr.me td{color:var(--rl);font-weight:bold}
 .clsOpt .tg{font-size:10px;color:var(--dim);letter-spacing:1px}
 .clsOpt .bl{font-size:10px;color:var(--dim);line-height:1.7}
 .clsOpt.sel .bl{color:var(--txt)}
+@media (max-height:560px){
+#menu{gap:8px}
+#menu .panel{padding:10px 14px;gap:6px}
+#menu h1{font-size:22px;letter-spacing:3px}
+#menu .board{display:none}
+#menu .panel>.hint:last-child{display:none}
+#menu .hint{font-size:11px;line-height:1.5}
+#menu input[type=text]{padding:5px 10px;font-size:13px}
+.clsOpt{padding:6px 4px}
+.clsOpt .nm{font-size:14px}
+.clsOpt .bl{font-size:9px;line-height:1.4}
+}
 </style>
 </head>
 <body>
@@ -183,7 +195,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.51';
+const VERSION='v1.0.52';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -279,7 +291,7 @@ const CLASSES={
       boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴','霸者战靴','神龙战靴'],desc:'移动速度 +6%'}
     }},
   mage:{name:'法师',tag:'远程法术 · 玻璃大炮',color:'#7db8ff',icon:'🔥',hp:100,startSkill:'fireball',itemKey:'ring',
-    blurb:'雷火轰炸全屏收割<br>输出最高 · 身板最脆（升级气血 +3/级 · 强身减半）<br>专属掉落：护身戒指',
+    blurb:'雷火轰炸全屏收割<br>开局火球 Lv2 · 首升保底火球升级<br>身板最脆（升级气血 +3/级 · 强身减半）<br>专属掉落：护身戒指',
     gear:{
       weapon:{slot:'武器',names:['血饮','骨玉权杖','嗜魂法杖','镇天','皓月法杖','热血法杖','霸者法杖','神龙法杖'],desc:'魔法 +12%'},
       slot6:{slot:'披风',names:['恶魔披风','法神披风','凤天魔衣','霓裳羽衣','皓月披风','热血披风','霸者披风','神龙披风'],desc:'魔法 +15%'},
@@ -356,11 +368,12 @@ const ITEMS={
   gray:{name:'灰色毒粉',color:'#9fd66f',cls:'taoist'}
 };
 const HEX_MAX=5;
+const MOVE_CAP=280;
 const HEX=[
   {key:'atk',name:'强攻',sub:'全部伤害 +4%'},
   {key:'hp',name:'强身',sub:'气血上限 +40'},
-  {key:'spd',name:'迅捷',sub:'移动速度 +4%'},
-  {key:'pick',name:'聚宝',sub:'拾取范围 +15%'},
+  {key:'spd',name:'迅捷',sub:'移动速度 +4% · 刷图走位'},
+  {key:'pick',name:'聚宝',sub:'拾取范围 +15% · 经验球本就自动飘来'},
   {key:'cdr',name:'冥想',sub:'技能冷却 -3%'},
   {key:'def',name:'铁壁',sub:'受到伤害 -3%'}
 ];
@@ -582,7 +595,9 @@ const dmgName=()=>G.cls==='warrior'?'攻击':G.cls==='mage'?'魔法':'道术';
 const summonMul=()=>G.cls==='taoist'?(1+0.15*G.gear.slot6)*1.2:1;
 const takenMul=()=>(1-0.08*G.gear.armor)*(1-0.03*G.hex.def)*(G.cls==='warrior'?0.8:1)*(1+0.2*G.curse);
 const pickupR=()=>70*(1+0.25*G.gear.bracelet)*(1+0.15*G.hex.pick);
-const moveSpeed=()=>175*(1+0.06*G.gear.bracelet)*(1+0.06*G.gear.boots)*(1+0.04*G.hex.spd);
+const rawMoveSpeed=()=>175*(1+0.06*G.gear.bracelet)*(1+0.06*G.gear.boots)*(1+0.04*G.hex.spd);
+const moveSpeed=()=>Math.min(MOVE_CAP,rawMoveSpeed());
+const moveCapped=()=>rawMoveSpeed()>=MOVE_CAP;
 const cdMul=()=>(1-0.08*G.gear.ring)*(1-0.03*G.hex.cdr);
 const xpNeed=lv=>Math.round(5+(lv-1)*6+Math.pow(lv-1,1.6)*2);
 function banner(txt){G.banner=txt;G.bannerT=3}
@@ -1366,13 +1381,14 @@ function rollChoices(avoid,skillCap){
   for(const g in gearLines){
     const lv=G.gear[g],line=gearLines[g];
     if(lv>=line.names.length||G.bag[g]>=2)continue;
+    if(g==='boots'&&moveCapped()&&G.bag[g]===0)continue;
     const rar=lv>=2?'e':lv>=1?'r':'c';
     const sub=lv===0?`${line.slot} · ${line.desc} · 获得即穿戴`:`${line.slot}材料 · 身上1+背包${G.bag[g]} · 集满3件自动合成${line.names[lv]}`;
     cands.push({w:(g==='belt'||g==='boots')?30:70,c:{kind:'gear',gear:g,title:line.names[Math.max(0,lv-1)],sub,rarity:rar}});
   }
   if(G.curse<3)cands.push({w:20,c:{kind:'curse',title:'恶魔契约',sub:`${dmgName()} +25% · 受到伤害 +20%（最多 3 层）`,rarity:'e'}});
   cands.push({w:25,c:{kind:'cult',title:`热血修炼 · 第${G.cult+1}层`,sub:`装备进阶 · ${dmgName()} +2%`,rarity:'l'}});
-  for(const h of HEX)if(G.hex[h.key]<HEX_MAX)cands.push({w:40,c:{kind:'hex',hex:h.key,title:h.name,sub:h.key==='hp'&&G.cls==='mage'?'气血上限 +20':h.key==='atk'?dmgName()+' +4%':h.sub,rarity:'e'}});
+  for(const h of HEX)if(G.hex[h.key]<HEX_MAX&&!(h.key==='spd'&&moveCapped()))cands.push({w:40,c:{kind:'hex',hex:h.key,title:h.name,sub:h.key==='hp'&&G.cls==='mage'?'气血上限 +20':h.key==='atk'?dmgName()+' +4%':h.key==='spd'?h.sub+' · 封顶 '+MOVE_CAP:h.sub,rarity:'e'}});
   if(G.cls==='taoist'){
     const lv=G.skills.skeleton||0;
     for(let i=0;i<lv&&i<PETS_LINE.length;i++){
@@ -1395,9 +1411,10 @@ function rollChoices(avoid,skillCap){
     }
     return picks;
   }
-  if(!G.firstUpDone&&!G.cardChest&&G.cls==='taoist'){
+  if((!G.firstUpDone&&!G.cardChest&&(G.cls==='taoist'||G.cls==='mage'))){
     G.firstUpDone=true;
-    const si=cands.findIndex(x=>x.c.kind==='new'&&x.c.skill==='skeleton');
+    const want=G.cls==='taoist'?{kind:'new',skill:'skeleton'}:{kind:'up',skill:'fireball'};
+    const si=cands.findIndex(x=>x.c.kind===want.kind&&x.c.skill===want.skill);
     if(si>=0){
       const picks=[cands.splice(si,1)[0].c];
       let rest=skillCap<2?cands.filter(x=>!isSkillCard(x.c)):cands;
@@ -1408,7 +1425,7 @@ function rollChoices(avoid,skillCap){
         picks.push(rest[idx].c);
         rest.splice(idx,1);
       }
-      console.info('done, 道士首升必出召唤神兽, level: '+G.level+', 卡数: '+picks.length);
+      console.info('done, 首升保底, cls: '+G.cls+', skill: '+want.skill+', level: '+G.level+', 卡数: '+picks.length);
       return picks;
     }
   }
@@ -1513,15 +1530,22 @@ function applyCard(c){
   else if(c.kind==='heal')G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.3);
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
   else if(c.kind==='cult')G.cult++;
-  else if(c.kind==='hex'){G.hex[c.hex]++;if(c.hex==='hp'){const g=G.cls==='mage'?20:40;G.maxHp+=g;G.hp+=g}}
+  else if(c.kind==='hex'){
+    G.hex[c.hex]++;
+    if(c.hex==='hp'){const g=G.cls==='mage'?20:40;G.maxHp+=g;G.hp+=g;spawnText(G.px,G.py-34,'强身：气血上限 +'+g,'#e8a33d',14)}
+    else{const h=HEX.find(x=>x.key===c.hex);spawnText(G.px,G.py-34,h.name+' ★'+G.hex[c.hex]+' · '+h.sub.split(' · ')[0],'#e8a33d',14)}
+    if(c.hex==='spd'&&moveCapped())banner('⚡ 移速已达上限 '+MOVE_CAP+' · 迅捷与战靴不再出现');
+  }
   else if(c.kind==='pet'){G.petCards[c.pet]++;syncPets()}
   if(c.skill==='skeleton')syncPets();
   refreshBuildBar();
 }
 function equipGear(g){
+  const was=moveCapped();
   G.gear[g]++;
   const hpGain=(g==='belt'?20:0)+(g==='slot6'&&G.cls==='warrior'?15:0);
   if(hpGain){G.maxHp+=hpGain;G.hp+=hpGain}
+  if(!was&&moveCapped())banner('⚡ 移速已达上限 '+MOVE_CAP+' · 迅捷与战靴不再出现');
 }
 function mergeGear(g){
   const line=clsGear()[g];
@@ -1551,7 +1575,7 @@ function resetGame(){
   G.px=0;G.py=0;G.hp=cls.hp;G.maxHp=cls.hp;G.level=1;G.xp=0;G.xpNext=xpNeed(1);
   G.buffT=0;G.hurtFlash=0;G.shake=0;G.shield=false;G.power=false;G.leechT=0;G.leechAcc=0;G.healT=0;G.revive=0;G.invT=0;
   G.paraT=0;G.grayT=0;G.hideT=0;G.hideAlert=0;G.msCd=0;
-  G.skills={};G.skills[cls.startSkill]=1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.bag={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
+  G.skills={};G.skills[cls.startSkill]=G.cls==='mage'?2:1;G.gear={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.bag={weapon:0,slot6:0,bracelet:0,necklace:0,armor:0,ring:0,belt:0,boots:0};G.cd={};G.curse=0;G.cult=0;
   G.hex={atk:0,hp:0,spd:0,pick:0,cdr:0,def:0};G.chBossCount=0;G.petCards={skeleton:0,tiger:0,qilin:0,moon:0,dragon:0};
   G.face=1;G.stride=0;G.gait=0;
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
@@ -2050,14 +2074,14 @@ function renderCharPanel(){
   const eq=Object.keys(gearLines).map(g=>{
     const line=gearLines[g],lv=G.gear[g];
     const frag=lv>0&&lv<line.names.length?`<span class="eqFrag">碎片 ${G.bag[g]}/2 · 集满自动合成</span>`:'';
-    const act=lv>=line.names.length?'<span class="eqMax">已顶级</span>':'';
+    const act=lv>=line.names.length?'<span class="eqMax">已顶级</span>':(g==='boots'&&moveCapped()?'<span class="eqMax">移速已达上限</span>':'');
     return `<div class="eqCell${lv>0?' on':''}"><span class="eqSlot">${line.slot}</span><b>${lv>0?line.names[lv-1]:'未装备'}</b><span class="eqLv">${lv>0?'★'+lv+' / '+line.names.length:'—'}</span>${frag}${act}</div>`;
   }).join('');
   const rows=[
     ['职业',`<span style="color:${cls.color}">${cls.icon} ${cls.name}</span>`],['等级','Lv.'+G.level],
     ['气血',Math.ceil(G.hp)+' / '+G.maxHp],[dmgName(),'×'+dmgMul().toFixed(2)],
     ['暴击率',Math.round(8*G.gear.necklace)+'%'],['受伤减免',Math.round((1-takenMul()/(1+0.2*G.curse))*100)+'%'],
-    ['冷却缩减',Math.round((1-cdMul())*100)+'%'],['移速',Math.round(moveSpeed())],
+    ['冷却缩减',Math.round((1-cdMul())*100)+'%'],['移速',Math.round(moveSpeed())+' / '+MOVE_CAP+(moveCapped()?'（已达上限）':'')],
     ['拾取范围',Math.round(pickupR())],['热血修炼',G.cult>0?'★'+G.cult+' · '+dmgName()+'+'+(2*G.cult)+'%':'无'],['恶魔契约',G.curse>0?'☠×'+G.curse:'无'],
     ['复活戒指',G.revive>0?'💫×'+G.revive:'无'],['职业被动',G.cls==='warrior'?'受伤-20% · 攻击+25%':G.cls==='taoist'?'召唤与毒伤 ×'+summonMul().toFixed(2):'升级气血 +3/级 · 强身减半']
   ];
@@ -5287,7 +5311,7 @@ function drawCharPreview(){
     ctx.font='bold '+Math.min(24,W/22)+'px sans-serif';
     ctx.textAlign='center';
     ctx.fillStyle='#d1b77f';
-    ctx.fillText(G.banner,W/2,Math.max(64,H*0.12));
+    ctx.fillText(G.banner,W/2,Math.max(112,H*0.16));
     ctx.globalAlpha=1;
   }
   if(G.state==='resume'){
