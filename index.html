@@ -185,7 +185,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.46';
+const VERSION='v1.0.47';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -223,7 +223,7 @@ const SKILLS={
   bind:{name:'困魔咒',desc:'法阵困魔，定住阵内怪物（远征解锁）',rarity:'e',cls:'taoist',chapter:true},
   smite:{name:'攻杀剑术',desc:'凝聚破坏力重击最强之敌，专克精英头目',rarity:'c',cls:'warrior'},
   tenslash:{name:'十方斩',desc:'旋转剑光横扫周身一圈敌人',rarity:'e',cls:'warrior'},
-  moonwave:{name:'月魂灵波',desc:'月魂圣光向最强之敌贯穿直线上的所有敌人',rarity:'r',cls:'taoist'},
+  moonwave:{name:'月魂灵波',desc:'向最强之敌射出月牙灵波，贯穿沿途所有敌人直至飞出屏幕',rarity:'r',cls:'taoist'},
   darktalisman:{name:'灭魂火符',desc:'三张暗黑火符爆炸溅射，灵魂火符的加强武功',rarity:'l',cls:'taoist'}
 };
 const MAX_SKILL_LV=5;
@@ -260,7 +260,7 @@ const SKILL_LV_TXT={
   bind:(a,b)=>`困魔 ${(2.5+0.3*a).toFixed(1)}→${(2.5+0.3*b).toFixed(1)} 秒 · 法阵 ${90+10*a}→${90+10*b}`,
   smite:(a,b)=>`重击 ${30+9*a}→${30+9*b} · 索敌 ${300+20*a}→${300+20*b}`,
   tenslash:(a,b)=>`剑光 ${20+6*a}→${20+6*b} · 半径 ${130+15*a}→${130+15*b}`,
-  moonwave:(a,b)=>`灵波 ${30+10*a}→${30+10*b} · 波长 ${320+30*a}→${320+30*b}`,
+  moonwave:(a,b)=>`灵波 ${30+10*a}→${30+10*b} · 月牙全屏穿透`,
   darktalisman:(a,b)=>`暗符 3 张爆炸 · 符伤 ${40+13*a}→${40+13*b} · 爆径 ${55+5*a}→${55+5*b}`
 };
 function skillUpSub(id,lv){
@@ -555,7 +555,7 @@ resize();
 function mkPool(n,f){const a=[];for(let i=0;i<n;i++){const o=f();o.alive=false;a.push(o)}return a}
 function alloc(pool){for(let i=0;i<pool.length;i++)if(!pool[i].alive)return pool[i];return null}
 const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',tier:0,boss:false,elite:false,cmd:false,cmdIdx:0,exec:false,hitCd:0,slowT:0,stunT:0,paraCd:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,poisonGen:0,flash:0,ph:0,gi:0}));
-const projs=mkPool(220,()=>({x:0,y:0,vx:0,vy:0,r:0,dmg:0,life:0,pierce:0,homing:false,color:'',kind:'orb'}));
+const projs=mkPool(220,()=>({x:0,y:0,vx:0,vy:0,r:0,dmg:0,life:0,pierce:0,homing:false,color:'',kind:'orb',hitMap:null}));
 const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',slow:0,mLeft:0,mCd:0}));
 const parts=mkPool(320,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,color:'',r:0}));
@@ -888,7 +888,7 @@ function fireProj(x,y,ang,speed,dmg,r,color,homing,pierce,life,kind){
   p.alive=true;p.x=x;p.y=y;
   p.vx=Math.cos(ang)*speed;p.vy=Math.sin(ang)*speed;
   p.dmg=dmg;p.r=r;p.color=color;p.homing=homing;p.pierce=pierce;p.life=life;p.kind=kind||'orb';
-  p.cleave=0;
+  p.cleave=0;p.hitMap=null;
   return p;
 }
 function darkBurst(p,e){
@@ -1225,16 +1225,9 @@ function castSkill(id){
     case 'moonwave':{
       const tgt=strongestEnemy(G.px,G.py,380+20*lv);
       if(!tgt){G.cd[id]=0.15;return}
-      const ang=Math.atan2(tgt.y-G.py,tgt.x-G.px),L=320+30*lv,dmg=(30+10*lv)*mul;
-      spawnEffect(G.px,G.py,ang,L,0.35,'moonline','#8fd6a0');
-      for(const e of enemies){
-        if(!e.alive)continue;
-        const rx=e.x-G.px,ry=e.y-G.py;
-        const tproj=rx*Math.cos(ang)+ry*Math.sin(ang);
-        if(tproj<-e.r||tproj>L+e.r)continue;
-        const perp=Math.abs(-rx*Math.sin(ang)+ry*Math.cos(ang));
-        if(perp<16+e.r)damageEnemy(e,dmg);
-      }
+      const ang=Math.atan2(tgt.y-G.py,tgt.x-G.px),dmg=(30+10*lv)*mul;
+      const p=fireProj(G.px,G.py,ang,1200,dmg,16,'#8fd6a0',false,1,2.0,'moonwave');
+      if(p)p.hitMap=new Map();
       sfx('lightning');
       G.cd[id]=Math.max(1.8,2.6-0.15*lv);
       break;
@@ -1762,6 +1755,19 @@ function update(dt){
     }
     p.x+=p.vx*dt;p.y+=p.vy*dt;
     if(Math.abs(p.x-G.px)>W/2+p.r||Math.abs(p.y-G.py)>H/2+p.r){p.alive=false;continue}
+    if(p.kind==='moonwave'){
+      const ox=p.x-p.vx*dt,oy=p.y-p.vy*dt,sx=p.x-ox,sy=p.y-oy,l2=sx*sx+sy*sy||1;
+      for(const e of enemies){
+        if(!e.alive||p.hitMap.get(e)===e.ph)continue;
+        const t=clamp(((e.x-ox)*sx+(e.y-oy)*sy)/l2,0,1);
+        const cx=ox+sx*t,cy=oy+sy*t;
+        if(Math.hypot(e.x-cx,e.y-cy)<e.r+p.r){
+          p.hitMap.set(e,e.ph);
+          damageEnemy(e,p.dmg);
+        }
+      }
+      continue;
+    }
     for(const e of enemies){
       if(!e.alive)continue;
       if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+p.r){
@@ -4890,6 +4896,28 @@ function drawCharPreview(){
       ctx.beginPath();ctx.arc(1,0,3.2,0,TAU);ctx.fill();
       ctx.lineWidth=1;
       ctx.restore();
+    }else if(p.kind==='moonwave'){
+      const ang=Math.atan2(p.vy,p.vx);
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(ang);
+      ctx.lineCap='round';
+      ctx.globalAlpha=0.22;
+      ctx.fillStyle='#5a9a6e';
+      ctx.beginPath();ctx.ellipse(-12,0,18,8,0,0,TAU);ctx.fill();
+      ctx.strokeStyle='#5a9a6e';
+      ctx.lineWidth=13;
+      ctx.beginPath();ctx.arc(-6,0,19,-1.15,1.15);ctx.stroke();
+      ctx.globalAlpha=0.5;
+      ctx.strokeStyle='#8fd6a0';
+      ctx.lineWidth=6;
+      ctx.beginPath();ctx.arc(-4,0,17,-1.2,1.2);ctx.stroke();
+      ctx.globalAlpha=0.75;
+      ctx.strokeStyle='#e8f5ec';
+      ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(-3,0,16,-1.05,1.05);ctx.stroke();
+      ctx.globalAlpha=1;ctx.lineWidth=1;ctx.lineCap='butt';
+      ctx.restore();
     }else{
       ctx.fillStyle=p.color;
       ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();
@@ -5201,26 +5229,6 @@ function drawCharPreview(){
           ctx.beginPath();ctx.arc(e.x,e.y,R,a0,a0+1.5);ctx.stroke();
         }
       }
-      ctx.globalAlpha=1;ctx.lineWidth=1;ctx.lineCap='butt';
-    }else if(e.kind==='moonline'){
-      const L=e.r1,ux=Math.cos(e.r0),uy=Math.sin(e.r0);
-      const gx=e.x+ux*L*(1-k),gy=e.y+uy*L*(1-k);
-      ctx.lineCap='round';
-      ctx.strokeStyle='#5a9a6e';
-      ctx.globalAlpha=k*0.22;
-      ctx.lineWidth=14;
-      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+ux*L,e.y+uy*L);ctx.stroke();
-      ctx.strokeStyle='#8fd6a0';
-      ctx.globalAlpha=k*0.5;
-      ctx.lineWidth=6;
-      ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+ux*L,e.y+uy*L);ctx.stroke();
-      ctx.strokeStyle='#e8f5ec';
-      ctx.globalAlpha=k*0.75;
-      ctx.lineWidth=2.5;
-      ctx.beginPath();ctx.moveTo(gx-ux*34,gy-uy*34);ctx.lineTo(gx,gy);ctx.stroke();
-      ctx.globalAlpha=k*0.5;
-      ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(gx,gy,12,e.r0+Math.PI*0.6,e.r0+Math.PI*1.4);ctx.stroke();
       ctx.globalAlpha=1;ctx.lineWidth=1;ctx.lineCap='butt';
     }else if(e.kind==='pyre'){
       const H=e.r0,W2=e.r1;
