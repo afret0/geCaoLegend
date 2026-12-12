@@ -185,7 +185,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.44';
+const VERSION='v1.0.45';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const POISON_VULN=1.2;
@@ -814,7 +814,7 @@ function killEnemy(e){
     banner('📦 精英被击杀，宝箱掉落！');
     spawnOrb(e.x,e.y,0,false,true);
     spawnOrb(e.x,e.y,e.xp,false);
-    if(Math.random()<0.4)spawnItem(e.x,e.y,randomItem(true,true));
+    if(Math.random()<0.4)spawnItem(e.x,e.y,randomItem(true,Math.random()>=0.2));
     console.info('done, 精英怪击杀, label: '+e.label+', t: '+Math.floor(G.t));
   }else{
     sfx('kill');
