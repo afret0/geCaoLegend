@@ -19,7 +19,7 @@ h1{font-size:clamp(26px,6vw,40px);color:var(--gold);letter-spacing:6px;text-shad
 .sub{color:var(--dim);font-size:13px;letter-spacing:2px}
 .btn{background:#241c12;border:1px solid var(--line);color:var(--gold);border-radius:8px;padding:10px 22px;font-size:16px;letter-spacing:2px;cursor:pointer;min-height:44px}
 .btn:hover{background:#2e2416;border-color:var(--gold)}
-.btn:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+.btn:focus-visible,.clsOpt:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 .btn:disabled{opacity:.45;cursor:default}
 .btn:disabled:hover{background:#241c12;border-color:var(--line)}
 .btn.primary{background:#3a2c17;border-color:var(--gold);font-size:18px;padding:12px 34px}
@@ -44,7 +44,7 @@ tr.me td{color:var(--rl);font-weight:bold}
 #hudC{font-size:clamp(18px,4vw,26px);color:var(--gold);text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
 #hudR{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;text-shadow:0 1px 2px #000}
 #hudR .row{display:flex;gap:6px;pointer-events:auto}
-#chestTxt{width:fit-content;padding:2px 6px;background:rgba(20,16,9,.84);border-radius:4px;color:#ffd166;font-size:12px;font-variant-numeric:tabular-nums}
+#chestTxt{width:fit-content;padding:2px 6px;background:rgba(20,16,9,.84);border-radius:4px;color:#ffd166;font-size:12px;line-height:1.35;white-space:pre-line;font-variant-numeric:tabular-nums}
 #trialTxt{background:rgba(20,16,9,.9);border:1px solid var(--gold);padding:4px 12px;color:#ffe0a1;border-radius:6px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #chestTxt:empty,#trialTxt:empty,#batchHint:empty,.saveAlert:empty,#deathLine:empty,#earned:empty{display:none}
 .iconBtn{background:rgba(20,16,9,.7);border:1px solid var(--line);color:var(--gold);border-radius:8px;width:44px;height:44px;font-size:16px;cursor:pointer}
@@ -80,12 +80,24 @@ tr.me td{color:var(--rl);font-weight:bold}
 #journalOv .panel>*:not(#bookList),#over .panel>*:not(#reportScroll){flex:none}
 .journalHead{width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--gold)}
 .journalHead h2{font-size:20px;letter-spacing:2px}
-#bookTab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
-#bookTab .btn{padding:5px;font-size:14px;letter-spacing:1px}
-#bookTab .btn span{display:block;font-size:12px;letter-spacing:0}
-#bookTab .btn[aria-pressed=true]{border-color:var(--gold);background:#422f19;color:#ffdc91;font-weight:bold}
+#bookTab,#gearTab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+#gearTab{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bookTab .btn,#gearTab .btn{padding:4px 1px;font-size:14px;letter-spacing:1px}
+#bookTab .btn span{display:block;font-size:12px;letter-spacing:0;font-variant-numeric:tabular-nums}
+#gearTab .btn{font-size:13px;letter-spacing:0}
+#bookTab .btn[aria-pressed=true],#gearTab .btn[aria-pressed=true]{border-color:var(--gold);background:#422f19;color:#ffdc91;font-weight:bold}
 #bookList,#reportScroll{min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:3px}
 #bookList{display:grid;flex:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#bookList.gearBook{display:block}
+.gearLine{display:flex;gap:7px;align-items:center;color:var(--gold);font-size:13px;margin:14px 0 5px}
+.gearLine:first-child{margin-top:0}
+.gearLine span{margin-left:auto;font-variant-numeric:tabular-nums}
+.gearStep{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.gearStep div{background:#19130d;border:1px solid #443424;border-radius:5px;text-align:center;font-size:11px;line-height:1.65;color:var(--dim);padding:4px 0}
+.gearStep b{display:block;font-size:12px}
+.gearStep .found{border-color:#846338;color:var(--txt);background:#2b2012}
+.gearStep .found b,.bbCell.rare b,.eqCell.rare b{color:#ffcf72}
+[data-icon] canvas{width:20px;height:20px;image-rendering:pixelated;flex:none}
 #journalOv .panel{height:100%;max-height:min(100%,680px)}
 .bookEntry{display:flex;align-items:center;gap:10px;background:#19130d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:62px}
 .bookEntry canvas{image-rendering:pixelated;width:40px;height:auto}
@@ -117,23 +129,27 @@ tr.me td{color:var(--rl);font-weight:bold}
 .bbCell b{font-size:11px;color:var(--dim);font-weight:normal;font-variant-numeric:tabular-nums}
 .bbCell.on{border-color:rgba(209,183,127,.55)}
 .bbCell.on b{color:var(--gold)}
+.bbCell.on span{color:#cfbd9c;letter-spacing:0}
+.bbCell.on.rare{background:rgba(47,32,13,.84);border-color:#b58338}
 .bbCell.sk.r{border-color:rgba(91,155,213,.5)}
 .bbCell.sk.e{border-color:rgba(176,122,213,.5)}
 .bbCell.sk.l{border-color:rgba(232,163,61,.6)}
-#charOv{justify-content:flex-start}
+#charOv{justify-content:flex-start;touch-action:pan-y}
 #charOv .panel{margin:auto 0}
 #charBody{display:flex;flex-direction:column;gap:12px;width:100%}
 .charPreview{display:flex;justify-content:center;background:radial-gradient(circle at 50% 60%,rgba(209,183,127,.08),transparent 70%);border:1px solid var(--line);border-radius:10px;padding:4px 0}
-#charCv{width:150px;height:150px}
-.eqGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.eqCell{border:1px solid var(--line);border-radius:8px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#1a140d}
-.eqCell.on{border-color:var(--gold)}
-.eqCell .eqSlot{font-size:10px;color:var(--dim);letter-spacing:2px}
-.eqCell b{font-size:12px;color:var(--dim);font-weight:normal}
-.eqCell.on b{color:var(--gold)}
-.eqCell .eqLv{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
-.eqFrag{font-size:10px;color:var(--dim)}
-.eqMax{font-size:10px;color:var(--gold)}
+#charCv{width:150px;height:150px;image-rendering:pixelated}
+.eqGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.eqCell{border:1px solid var(--line);border-radius:7px;padding:8px;background:#1a140d;text-align:left;color:var(--dim);font-size:11px;line-height:1.65}
+.eqCell.on{color:#c7b698}
+.eqCell.on.rare{border-color:#a67638;background:linear-gradient(110deg,#322313,#1a140d)}
+.eqCell b{display:block;font-size:14px;color:var(--gold)}
+.eqCell:not(.on) b,.eqCell:not(.on) canvas{opacity:.6}
+.eqSlot{display:flex;align-items:center;gap:6px;letter-spacing:1px}
+.eqSlot span{margin-left:auto;letter-spacing:0;font-variant-numeric:tabular-nums}
+.eqFrag{color:#9bd9be}
+#bookReport{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#bookReport span{display:flex;align-items:center;gap:6px;font-size:12px;color:#c6dfff;margin-top:6px;padding:4px 6px;border:1px solid #4c5671;border-radius:5px}
 .atGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 .atRow{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px dashed rgba(94,71,44,.35);padding:3px 2px}
 .atRow span{color:var(--dim)}
@@ -143,13 +159,19 @@ tr.me td{color:var(--rl);font-weight:bold}
 .skChip b{color:var(--gold);font-weight:normal}
 .skChip.r{border-color:var(--rr)}.skChip.e{border-color:var(--re)}.skChip.l{border-color:var(--rl)}
 #clsRow{display:flex;gap:8px;width:100%;justify-content:center}
-.clsOpt{flex:1;min-width:0;max-width:160px;background:#1a140d;border:2px solid var(--line);border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;text-align:center}
+.clsOpt{flex:1;min-width:0;max-width:160px;background:linear-gradient(#120f0d,#21180f);border:2px solid var(--line);border-radius:10px;padding:6px 5px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;text-align:center;font:inherit}
 .clsOpt:hover{border-color:var(--gold)}
-.clsOpt.sel{border-color:var(--gold);background:#241c12;box-shadow:0 0 14px rgba(209,183,127,.25)}
+.clsOpt.sel{border-color:var(--gold);background:linear-gradient(#271f16,#392813);box-shadow:0 0 14px rgba(209,183,127,.25)}
+.clsOpt canvas{width:min(100%,100px);height:auto;image-rendering:pixelated;background:radial-gradient(ellipse at center,rgba(209,183,127,.12),transparent 72%)}
 .clsOpt .nm{font-size:16px;font-weight:bold;letter-spacing:2px}
-.clsOpt .tg{font-size:10px;color:var(--dim);letter-spacing:1px}
-.clsOpt .bl{font-size:10px;color:var(--dim);line-height:1.7}
+.clsOpt .tg{font-size:11px;color:var(--gold)}
+.clsOpt .bl{font-size:11px;color:#c7b698;line-height:1.55}
 .clsOpt.sel .bl{color:var(--txt)}
+#clsNote{font-size:12px;color:#c7b698}
+@media (max-width:560px),(max-height:560px){
+  #buildBar{gap:3px;right:max(8px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}
+  .bbCell{padding:0 4px;height:29px;gap:0}
+}
 @media (max-width:560px){
   #hud{display:grid;grid-template-columns:1fr auto 1fr;align-content:start;gap:6px}
   #hudL{width:100%;min-width:0}
@@ -157,10 +179,20 @@ tr.me td{color:var(--rl);font-weight:bold}
   #lvTxt{line-height:16px}
   #sceneTxt{letter-spacing:1px;white-space:nowrap}
   #trialTxt{grid-column:1/-1;justify-self:center}
-  #menu .panel,#journalOv .panel,#over .panel{padding:14px 12px}
+  #menu .panel,#journalOv .panel,#over .panel,#charOv .panel{padding:14px 12px}
+  #menu .panel{gap:8px}
+  #clsRow{gap:5px}
+  .clsOpt{padding:5px 3px 8px}
+  .clsOpt .tg{font-size:10px;line-height:1.5}
+  .eqCell{padding:6px}
+  .eqCell b{font-size:13px}
+  .atGrid{grid-template-columns:1fr}
   #menu .btnrow,#over .btnrow{gap:8px}
   #menu .btnrow .btn,#over .btnrow .btn{padding:10px 12px;font-size:15px;letter-spacing:1px}
   #bookList{grid-template-columns:1fr}
+  #bookTab{gap:4px}
+  #bookTab .btn span{font-size:11px}
+  .gearStep{grid-template-columns:repeat(4,minmax(0,1fr))}
   #cardRow{gap:6px}
   .card{padding:10px 5px}
   .card .kind{letter-spacing:0}
@@ -173,7 +205,7 @@ tr.me td{color:var(--rl);font-weight:bold}
   #journalOv .panel{max-height:min(100%,520px)}
 }
 @media (max-height:560px){
-#menu{gap:8px}
+#menu{gap:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #menu .panel{padding:10px 14px;gap:6px}
 #menu h1{font-size:22px;letter-spacing:3px}
 #menu .board{display:none}
@@ -188,9 +220,11 @@ tr.me td{color:var(--rl);font-weight:bold}
 .comboHint{font-size:11px;line-height:1.4;padding-top:4px}
 #journalOv .panel,#over .panel{padding:10px 14px;gap:6px}
 #overTitle{font-size:20px}
-.clsOpt{padding:6px 4px}
+.clsOpt{padding:4px;display:grid;grid-template-columns:46px 1fr;gap:2px}
+.clsOpt canvas{grid-row:1/3}
 .clsOpt .nm{font-size:14px}
-.clsOpt .bl{font-size:9px;line-height:1.4}
+.clsOpt .tg{font-size:10px}
+.clsOpt .bl{grid-column:1/-1;font-size:10px;line-height:1.35}
 }
 </style>
 </head>
@@ -219,17 +253,18 @@ tr.me td{color:var(--rl);font-weight:bold}
 <div id="menu" class="overlay">
   <div class="panel">
     <h1>割草传说</h1>
-    <div class="sub"><span id="menuHonor"></span>玛法大陆 · 肉鸽生存</div>
+    <div class="sub"><span id="menuHonor"></span>玛法大陆 · 打宝生存</div>
     <div class="hint">目标：生存 45 分钟 且 击杀 ≥ 300</div>
     <input id="nameInput" type="text" maxlength="12" placeholder="侠客名号">
-    <div id="clsRow"></div>
-    <div id="bestLine" class="hint"></div>
-    <div class="board" id="menuBoard"></div>
+    <div id="clsRow" role="group" aria-label="选择职业" aria-describedby="clsNote"></div>
+    <div id="clsNote">★3 盛装预览 · 实际开局均无装备</div>
     <div class="btnrow">
       <button id="startBtn" class="btn primary" type="button">⚔ 开始割草</button>
       <button id="journalBtn" class="btn" type="button">成就 · 图鉴</button>
     </div>
     <div class="saveAlert" role="status"></div>
+    <div id="bestLine" class="hint"></div>
+    <div class="board" id="menuBoard"></div>
     <div class="hint">电脑：WASD / 方向键移动，主菜单与升级按 1/2/3 选职业/选卡，P 暂停，C 角色面板<br>手机：按住屏幕拖动即摇杆 · 技能全自动，只管走位 · 👤 查看角色</div>
   </div>
 </div>
@@ -241,7 +276,9 @@ tr.me td{color:var(--rl);font-weight:bold}
       <button type="button" class="btn" data-book="monster">怪物<span></span></button>
       <button type="button" class="btn" data-book="skill">技能<span></span></button>
       <button type="button" class="btn" data-book="item">道具<span></span></button>
+      <button type="button" class="btn" data-book="gear">装备<span></span></button>
     </div>
+    <div id="gearTab" class="hidden" role="group" aria-label="装备所属职业"></div>
     <div id="bookNote" aria-live="polite"></div>
     <div class="saveAlert" role="status"></div>
     <div id="bookList" tabindex="0" aria-label="图鉴条目"></div>
@@ -280,6 +317,9 @@ tr.me td{color:var(--rl);font-weight:bold}
       <div id="overStats"></div>
       <div id="earned"></div>
       <div class="saveAlert" role="status"></div>
+      <div class="reportHead"><b>本局打宝 · 最高装备</b><span id="lootTotal"></span></div>
+      <div id="lootReport"></div>
+      <div id="bookReport" aria-label="拾取的技能书"></div>
       <div class="reportHead"><b>有效伤害</b><span id="damageTotal"></span></div>
       <div id="damageReport"></div>
       <div class="reportHead"><b>限时试炼</b><span id="trialTotal"></span></div>
@@ -306,12 +346,13 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.54';
+const VERSION='v1.0.55';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const EPS=1e-8;
 const due=at=>G.t+EPS>=at;
 const CHEST_WAIT=3,CHEST_BATCH=5;
+const ELITE_LOOT_RATE=0.25,BOOK_RATE=0.25,BOAR_BOOK_RATE=0.5,RARE_GEAR=3;
 const BOSS_WARN=1.2,BOSS_PERIOD=8,DASH_LENGTH=360,DASH_TIME=0.6,QUAKE_R=90;
 const TRIAL_TIME=60,HOLD_R=140,SEAL_R=48,SEAL_DISTANCE=400,WAVE_PERIOD=12;
 const TRIALS=[
@@ -433,7 +474,7 @@ function skillUpSub(id,lv){
 }
 const CLASSES={
   warrior:{name:'战士',tag:'近身刀砍 · 血厚抗揍',color:'#e05a4a',icon:'⚔',hp:150,startSkill:'blade',itemKey:'para',
-    blurb:'挥刀近战贴身收割<br>气血 150 · 受伤 -20% · 攻击 +25%<br>专属掉落：麻痹戒指',
+    blurb:'挥刀近战贴身收割<br>气血150·减伤20%<br>攻击 +25%<br>专属掉落麻痹戒指',
     gear:{
       weapon:{slot:'武器',names:['炼狱','井中月','裁决之杖','屠龙','皓月战刃','热血战刃','霸者之刃','开天'],desc:'攻击 +12%'},
       slot6:{slot:'头盔',names:['骷髅头盔','记忆头盔','圣战头盔','天龙盔','皓月头盔','热血头盔','霸者头盔','神龙头盔'],desc:'气血上限 +15'},
@@ -445,7 +486,7 @@ const CLASSES={
       boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴','霸者战靴','神龙战靴'],desc:'移动速度 +6%'}
     }},
   mage:{name:'法师',tag:'远程法术 · 玻璃大炮',color:'#7db8ff',icon:'🔥',hp:100,startSkill:'fireball',itemKey:'ring',
-    blurb:'雷火轰炸全屏收割<br>开局火球 Lv2 · 首升保底火球升级<br>身板最脆（升级气血 +3/级 · 强身减半）<br>专属掉落：护身戒指',
+    blurb:'雷火轰炸全屏收割<br>开局火球 Lv2<br>首升保底火球升级<br>身板最脆<br>气血+3/级<br>强身减半<br>专属掉落护身戒指',
     gear:{
       weapon:{slot:'武器',names:['血饮','骨玉权杖','嗜魂法杖','镇天','皓月法杖','热血法杖','霸者法杖','神龙法杖'],desc:'魔法 +12%'},
       slot6:{slot:'披风',names:['恶魔披风','法神披风','凤天魔衣','霓裳羽衣','皓月披风','热血披风','霸者披风','神龙披风'],desc:'魔法 +15%'},
@@ -457,7 +498,7 @@ const CLASSES={
       boots:{slot:'靴子',names:['草鞋','皮靴','圣战战靴','天龙战靴','皓月战靴','热血战靴','霸者战靴','神龙战靴'],desc:'移动速度 +6%'}
     }},
   taoist:{name:'道士',tag:'召唤施毒 · 辅助全能',color:'#8fd6a0',icon:'☯',hp:100,startSkill:'talisman',itemKey:'gray',
-    blurb:'召唤大军 + 毒染易伤<br>召唤与毒伤 +20% · 治愈隐身保命<br>专属掉落：灰色毒粉',
+    blurb:'召唤大军<br>毒染易伤<br>召唤与毒伤 +20%<br>治愈隐身保命<br>专属掉落灰色毒粉',
     gear:{
       weapon:{slot:'武器',names:['无极棍','龙纹剑','逍遥扇','玄天','皓月道扇','热血道扇','霸者道扇','神龙道扇'],desc:'道术 +12%'},
       slot6:{slot:'护身符',names:['道符','心灵护符','天尊护符','玄天符','皓月护符','热血护符','霸者护符','神龙护符'],desc:'召唤与毒伤 +15%'},
@@ -484,28 +525,33 @@ const TIERS=[
   {unlockAt:2250,hp:2100,speed:122,dmg:52,xp:50,radius:26,color:'#a04a6a',names:['魔龙刀兵','魔龙巨蛾']}
 ];
 const BOSSES=[
-  {name:'骷髅精灵',color:'#e8e0c8'},
-  {name:'沃玛教主',color:'#d4a017'},
-  {name:'祖玛教主',color:'#e07b39'},
-  {name:'赤月恶魔',color:'#ff4d4d'}
+  {name:'骷髅精灵',color:'#e8e0c8',scene:2},
+  {name:'沃玛教主',color:'#d4a017',scene:3},
+  {name:'祖玛教主',color:'#e07b39',scene:4},
+  {name:'赤月恶魔',color:'#ff4d4d',scene:5}
 ];
 const SCENES=[
-  {name:'比奇省',at:0,bg:'#171310',grid:'rgba(209,183,127,0.05)',deco:'209,183,127',kind:'grass'},
-  {name:'沃玛森林',at:75,bg:'#121710',grid:'rgba(150,190,120,0.05)',deco:'120,165,95',kind:'forest'},
-  {name:'骷髅洞',at:130,bg:'#121318',grid:'rgba(150,160,195,0.05)',deco:'165,170,185',kind:'bone'},
-  {name:'沃玛寺庙',at:200,bg:'#1a1410',grid:'rgba(212,160,23,0.05)',deco:'200,160,90',kind:'woma'},
-  {name:'祖玛寺庙',at:290,bg:'#191210',grid:'rgba(205,127,80,0.055)',deco:'205,135,85',kind:'zuma'},
-  {name:'赤月峡谷',at:400,bg:'#1c0f0d',grid:'rgba(220,80,60,0.06)',deco:'215,85,60',kind:'redmoon'},
-  {name:'蜈蚣洞',at:1800,bg:'#101710',grid:'rgba(120,190,90,0.05)',deco:'110,170,80',kind:'centipede',chapter:true},
-  {name:'牛魔寺庙',at:1950,bg:'#171208',grid:'rgba(200,150,60,0.055)',deco:'190,140,60',kind:'niumo'},
-  {name:'魔龙血域',at:2250,bg:'#170d14',grid:'rgba(200,80,160,0.06)',deco:'190,70,140',kind:'molong'}
+  {name:'比奇省',local:[...TIERS[0].names,...TIERS[1].names],bg:'#171310',grid:'rgba(209,183,127,0.05)',deco:'209,183,127',kind:'grass'},
+  {name:'沃玛森林',at:30,local:TIERS[2].names,bg:'#121710',grid:'rgba(150,190,120,0.05)',deco:'120,165,95',kind:'forest'},
+  {name:'骷髅洞',local:TIERS[3].names,bg:'#121318',grid:'rgba(150,160,195,0.05)',deco:'165,170,185',kind:'bone'},
+  {name:'沃玛寺庙',local:TIERS[4].names,bg:'#1a1410',grid:'rgba(212,160,23,0.05)',deco:'200,160,90',kind:'woma'},
+  {name:'祖玛寺庙',local:TIERS[5].names,bg:'#191210',grid:'rgba(205,127,80,0.055)',deco:'205,135,85',kind:'zuma'},
+  {name:'赤月峡谷',local:TIERS[6].names,bg:'#1c0f0d',grid:'rgba(220,80,60,0.06)',deco:'215,85,60',kind:'redmoon'},
+  {name:'蜈蚣洞',local:TIERS[7].names,bg:'#101710',grid:'rgba(120,190,90,0.05)',deco:'110,170,80',kind:'centipede'},
+  {name:'牛魔寺庙',local:TIERS[8].names,bg:'#171208',grid:'rgba(200,150,60,0.055)',deco:'190,140,60',kind:'niumo'},
+  {name:'魔龙血域',local:TIERS[9].names,bg:'#170d14',grid:'rgba(200,80,160,0.06)',deco:'190,70,140',kind:'molong'}
 ];
 const CHAPTER_BOSSES=[
-  {name:'触龙神',color:'#7a9a4a'},
-  {name:'牛魔王',color:'#b08d57'},
-  {name:'魔龙教主',color:'#c04a8a'}
+  {name:'触龙神',color:'#7a9a4a',scene:6},
+  {name:'牛魔王',color:'#b08d57',scene:7},
+  {name:'魔龙教主',color:'#c04a8a',scene:8}
 ];
 const CMD_FIRST=100,CMD_EVERY=75;
+const LOOT_SLOT={
+  '骷髅精灵':['weapon','armor'],'白野猪':['weapon'],'沃玛教主':['necklace','bracelet','ring'],
+  '祖玛教主':['weapon','slot6'],'赤月恶魔':['armor','slot6'],'邪恶钳虫':['belt','boots'],
+  '虹魔教主':['necklace','ring'],'触龙神':['bracelet','boots'],'牛魔王':['weapon'],'魔龙教主':['weapon','slot6']
+};
 const COMMANDERS=[
   {name:'白野猪',color:'#e8d8e0',art:f=>{mel(0,1,8.5,6.5,'#e8dce2');mci(f*6,-2,4.5,'#e8dce2');mel(f*9.5,-1,2.2,1.7,'#d8b8c4');mci(f*9,-1.2,0.5,'#241c12');mci(f*10,-0.8,0.5,'#241c12');mtr(f*4,-6,f*5.5,-9,f*7,-5.5,'#d8b8c4');mtr(f*7.5,-1.5,f*9,-4,f*9.5,-1,'#f2ead8');ctx.strokeStyle=mc('#b89aa6');ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-4,6);ctx.lineTo(-4-MS,10);ctx.moveTo(-1,6);ctx.lineTo(-1+MS,10);ctx.moveTo(2,6);ctx.lineTo(2-MS,10);ctx.moveTo(5,6);ctx.lineTo(5+MS,10);ctx.stroke();mci(f*5.5,-3.5,0.8,'#241c12');ctx.strokeStyle=mc('#d8b8c4');ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(-f*8.5,0,2.2,0,TAU*0.8);ctx.stroke()}},
   {name:'邪恶钳虫',color:'#7a9a4a',art:f=>{mel(0,2,8.5,5.5,'#5a7a3a');mel(-2,1.2,6,4,'#7a9a4a');mci(f*7,-1,3.5,'#5a7a3a');ctx.strokeStyle=mc('#3a5a2a');ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(f*9,-3);ctx.lineTo(f*12,-6);ctx.moveTo(f*9,1);ctx.lineTo(f*12.5,2.5);ctx.stroke();ctx.strokeStyle=mc('#4a6a32');ctx.lineWidth=1.5;ctx.beginPath();for(let i=-1;i<3;i++){ctx.moveTo(i*3-1,5);ctx.lineTo(i*3-2-MS,10);ctx.moveTo(i*3+1,5);ctx.lineTo(i*3+2+MS,10)}ctx.stroke();mci(f*7.5,-2.5,0.9,'#ffd166');mci(f*6,-3.5,0.8,'#ffd166');ctx.strokeStyle=mc('#3a5a2a');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-6,-1);ctx.lineTo(-6,4);ctx.moveTo(-3,-2.5);ctx.lineTo(-3,4.5);ctx.moveTo(0,-3);ctx.lineTo(0,5);ctx.stroke()}},
@@ -534,14 +580,26 @@ const HONOR={
 const monsterKey=(name,boss)=>boss&&name==='赤月恶魔'?'赤月恶魔Boss':name.replace('精英·','');
 const bossMove=idx=>idx%2?'震地':'冲锋';
 const MONSTER_BOOK={};
-for(const tier of TIERS)for(const name of tier.names){
-  MONSTER_BOOK[name]={name,desc:`普通 · ${fmtTime(tier.unlockAt)} 起出没 · 基础气血 ${tier.hp}`};
+function lootHint(name){
+  const slot=LOOT_SLOT[name].map(g=>g==='slot6'?'职业专属':CLASSES.warrior.gear[g].slot).join(' / ');
+  const book=name==='白野猪'?`${BOAR_BOOK_RATE*100}% 技能书，优先稀有以上`:`${BOOK_RATE*100}% 技能书`;
+  return `主掉 ${slot} · ${book}`;
 }
-for(const {name} of COMMANDERS)MONSTER_BOOK[name]={name,desc:`统领 · ${fmtTime(CMD_FIRST)} 起轮换，击杀必掉道具`};
-for(const list of [BOSSES,CHAPTER_BOSSES])list.forEach(({name},i)=>{
-  MONSTER_BOOK[monsterKey(name,true)]={name,desc:`${list===BOSSES?'':'远征'}BOSS · 第三只首领起会${bossMove(i)}，留意红色预警`};
+for(const sc of SCENES)for(const name of sc.local){
+  MONSTER_BOOK[name]={name,desc:`常见于${sc.name} · 也会随怪潮出没，强度随时间提升`};
+}
+for(const {name} of COMMANDERS)MONSTER_BOOK[name]={name,desc:`统领 · ${fmtTime(CMD_FIRST)} 起轮换，必掉道具 · ${lootHint(name)}`};
+for(const list of [BOSSES,CHAPTER_BOSSES])list.forEach(({name,scene},i)=>{
+  MONSTER_BOOK[monsterKey(name,true)]={name,desc:`${list===BOSSES?'':'远征'}BOSS · ${SCENES[scene].name} · 第三只起会${bossMove(i)} · ${lootHint(name)}`};
 });
-const BOOK={honor:HONOR,monster:MONSTER_BOOK,skill:SKILLS,item:ITEMS};
+const gearKey=(cls,g,lv)=>`${cls}:${g}:${lv}`;
+const GEAR_BOOK={};
+for(const [cls,job] of Object.entries(CLASSES)){
+  for(const [g,line] of Object.entries(job.gear)){
+    line.names.forEach((name,i)=>{GEAR_BOOK[gearKey(cls,g,i+1)]={name,cls,slot:line.slot,lv:i+1}});
+  }
+}
+const BOOK={honor:HONOR,monster:MONSTER_BOOK,skill:SKILLS,item:ITEMS,gear:GEAR_BOOK};
 const JOURNAL_KEY='gcl_journal_v1';
 let journalWritable=true;
 function journalError(err){
@@ -555,6 +613,7 @@ function readJournal(){
     const raw=localStorage.getItem(JOURNAL_KEY);
     if(raw!==null){
       const data=JSON.parse(raw);
+      if(data&&typeof data==='object'&&!Array.isArray(data)&&!Object.prototype.hasOwnProperty.call(data,'gear'))data.gear=[];
       const valid=data&&Object.keys(data).length===Object.keys(BOOK).length+1&&Object.keys(BOOK).every(k=>
         Array.isArray(data[k])&&data[k].every(id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(BOOK[k],id))&&
         new Set(data[k]).size===data[k].length);
@@ -562,7 +621,7 @@ function readJournal(){
       return data;
     }
   }catch(err){journalError(err)}
-  return {honor:[],monster:[],skill:[],item:[],title:''};
+  return {honor:[],monster:[],skill:[],item:[],gear:[],title:''};
 }
 const journal=readJournal();
 const titleText=()=>journal.title?'「'+HONOR[journal.title].name+'」':'';
@@ -648,6 +707,7 @@ function sfx(kind){
     case 'mhit':noise(0.15,0.32,280);tone(105,40,0.18,'sine',0.55);break;
     case 'lightning':noise(0.12,0.4,3000);tone(1200,300,0.1,'square',0.3);break;
     case 'item':tone(660,990,0.12,'triangle',0.5);tone(990,1320,0.14,'triangle',0.45,0.1);break;
+    case 'relic':tone(587,587,0.24,'triangle',0.42);tone(880,880,0.32,'sine',0.28,0.08);tone(1175,1175,0.48,'sine',0.24,0.18);break;
     case 'shield':tone(1200,400,0.2,'sine',0.5);break;
     case 'slash':noise(0.12,0.35,900);tone(300,90,0.15,'sawtooth',0.45);break;
     case 'beam':noise(0.1,0.35,2400);tone(1600,500,0.12,'sawtooth',0.3);break;
@@ -786,12 +846,12 @@ function mkPool(n,f){const a=[];for(let i=0;i<n;i++){const o=f();o.alive=false;a
 function alloc(pool){for(let i=0;i<pool.length;i++)if(!pool[i].alive)return pool[i];return null}
 const enemies=mkPool(320,()=>({x:0,y:0,hp:0,maxHp:0,speed:0,dmg:0,xp:0,r:0,color:'',label:'',tier:0,boss:false,elite:false,cmd:false,cmdIdx:0,exec:false,action:null,hitCd:0,slowT:0,stunT:0,paraCd:0,poisonT:0,poisonStacks:0,poisonTick:0,poisonDmg:0,poisonGen:0,flash:0,ph:0,gi:0}));
 const projs=mkPool(220,()=>({x:0,y:0,vx:0,vy:0,r:0,dmg:0,life:0,pierce:0,homing:false,color:'',kind:'orb',skill:'',hitMap:null}));
-const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false}));
+const orbs=mkPool(320,()=>({x:0,y:0,xp:0,oil:false,chest:false,mag:false,loot:null}));
 const zones=mkPool(40,()=>({x:0,y:0,r:0,dur:0,tick:0,dmg:0,kind:'',skill:'',slow:0,mLeft:0,mCd:0}));
 const parts=mkPool(320,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,color:'',r:0}));
 const texts=mkPool(90,()=>({x:0,y:0,txt:'',life:0,color:'',size:0}));
 const effects=mkPool(96,()=>({x:0,y:0,x2:0,y2:0,r0:0,r1:0,life:0,maxLife:0,kind:'',color:''}));
-const items=mkPool(16,()=>({x:0,y:0,kind:'',guar:false,born:0}));
+const items=mkPool(16,()=>({x:0,y:0,kind:'',guar:false,born:0,loot:null}));
 const sepGrid=new Map();
 const pets=[];
 const G={
@@ -803,9 +863,10 @@ const G={
   hex:{atk:0,hp:0,spd:0,pick:0,cdr:0,def:0},chBossCount:0,petCards:{skeleton:0,tiger:0,qilin:0,moon:0,dragon:0},
   face:1,stride:0,gait:0,
   spawnCd:0,bossCount:0,nextBossAt:BOSS_FIRST,ramped:false,cmdCount:0,nextCmdAt:CMD_FIRST,
-  banner:'',bannerT:0,notice:'',noticeUntil:0,scene:0,
+  banner:'',bannerT:0,notice:'',noticeUntil:0,scene:0,localNext:true,
   trial:null,trialResult:[],damage:{},newHonor:[],honorAt:null,
   pendingLevelUps:0,pendingChest:0,chestAt:0,choices:null,rerollLeft:0,cardChest:false,firstUpDone:false,
+  lootAdvance:0,lootCount:0,gearSource:{},bookCount:{},
   joy:{active:false,id:-1,ax:0,ay:0,dx:0,dy:0},
   keys:{},hudCd:0,started:false
 };
@@ -839,9 +900,10 @@ function spawnEffect(x,y,r0,r1,life,kind,color){
   const e=alloc(effects);if(!e)return;
   e.alive=true;e.x=x;e.y=y;e.r0=r0;e.r1=r1;e.life=e.maxLife=life;e.kind=kind;e.color=color;
 }
-function spawnOrb(x,y,xp,oil,chest,mag){
+function spawnOrb(x,y,xp,oil,chest,mag,loot=null){
   const o=alloc(orbs);if(!o)return;
-  o.alive=true;o.x=x+rand(-8,8);o.y=y+rand(-8,8);o.xp=xp;o.oil=!!oil;o.chest=!!chest;o.mag=!!mag;
+  o.alive=true;o.x=x+rand(-8,8);o.y=y+rand(-8,8);o.xp=xp;o.oil=!!oil;o.chest=!!chest;o.mag=!!mag;o.loot=loot;
+  return o;
 }
 function spawnChain(x1,y1,x2,y2){
   const e=alloc(effects);if(!e)return;
@@ -964,7 +1026,9 @@ function spawnEnemy(direction){
   e.speed=tier.speed*rand(0.9,1.1)*(elite?0.9:1)*(G.t>600&&G.kills<WIN_KILLS?1+(G.t-600)/1050:1);
   e.dmg=Math.round(tier.dmg*Math.min(1+t/280,DMG_SCALE_CAP)*(G.ramped?1.1:1)*em);
   e.xp=tier.xp*em;e.r=tier.radius*(elite?1.5:1);e.color=tier.color;
-  e.label=(elite?'精英·':'')+tier.names[Math.floor(Math.random()*tier.names.length)];
+  const names=G.localNext?SCENES[G.scene].local:tier.names;
+  G.localNext=!G.localNext;
+  e.label=(elite?'精英·':'')+names[Math.floor(Math.random()*names.length)];
   e.hitCd=0;e.slowT=0;e.stunT=0;e.paraCd=0;e.poisonT=0;e.poisonStacks=0;e.poisonTick=0;e.poisonDmg=0;e.poisonGen=0;e.flash=0;e.ph=Math.random()*TAU;
   if(elite)console.info('hit, 精英怪生成, label: '+e.label+', hp: '+e.maxHp+', t: '+Math.floor(t));
 }
@@ -988,7 +1052,8 @@ function spawnBoss(){
   G.bossCount++;
   if(chapter)G.chBossCount++;
   G.nextBossAt=G.t+BOSS_EVERY;
-  banner(chapter?`☠ 远征入侵 · ${b.name}`:(cycle>0?`⚔ 第${cycle+1}轮入侵 · ${b.name}`:`⚔ BOSS 来袭：${b.name}`));
+  enterScene(b.scene);
+  banner(`${SCENES[b.scene].name} · ${chapter?'远征入侵':cycle>0?'第'+(cycle+1)+'轮入侵':'BOSS 来袭'}：${b.name}`);
   sfx('boss');
   console.info('hit, BOSS 生成, name: '+b.name+', cycle: '+(cycle+1)+', hp: '+e.maxHp);
 }
@@ -1067,7 +1132,7 @@ function spawnExecutioner(){
   sfx('boss');
   console.info('done, 处决判官生成, kills: '+G.kills+', 门槛: '+WIN_KILLS+', t: '+Math.floor(G.t));
 }
-function spawnItem(x,y,kind,guar){
+function spawnItem(x,y,kind,guar,loot=null){
   let it=alloc(items);
   if(!it&&guar){
     for(const v of items)if(v.alive&&!v.guar&&(!it||v.born<it.born))it=v;
@@ -1075,7 +1140,7 @@ function spawnItem(x,y,kind,guar){
     if(it)console.info('done, 道具池满必掉挤掉最旧, 新: '+kind+', 被挤: '+it.kind+', t: '+Math.floor(G.t));
   }
   if(!it)return;
-  it.alive=true;it.x=x+rand(-14,14);it.y=y+rand(-14,14);it.kind=kind;it.guar=!!guar;it.born=G.t;
+  it.alive=true;it.x=x+rand(-14,14);it.y=y+rand(-14,14);it.kind=kind;it.guar=!!guar;it.born=G.t;it.loot=loot;
 }
 function randomItem(noRevive,noPearl){
   const ks=Object.keys(ITEMS).filter(k=>(!ITEMS[k].cls||ITEMS[k].cls===G.cls)&&(!noRevive||k!=='revive')&&(!noPearl||k!=='pearl'));
@@ -1129,21 +1194,20 @@ function killEnemy(e){
     discover('honor','boss');
     banner(`🏆 击杀 ${e.label}！`);
     sfx('bossdie');
+    dropLoot(e);
     for(let i=0;i<5;i++)spawnOrb(e.x+rand(-30,30),e.y+rand(-30,30),8+G.bossKills*2,false);
     spawnOrb(e.x,e.y,0,true);
-    spawnItem(e.x,e.y,randomItem(),true);
   }else if(e.cmd){
     banner(`🏆 统领 ${e.label} 被击杀！`);
     sfx('bossdie');
-    spawnItem(e.x,e.y,e.cmdIdx===2?'leech':randomItem(),true);
+    dropLoot(e);
     spawnOrb(e.x,e.y,e.xp,false);
     spawnOrb(e.x,e.y,e.xp,false);
     if(Math.random()<0.3)spawnOrb(e.x,e.y,0,true);
     console.info('done, 统领击杀, label: '+e.label+', t: '+Math.floor(G.t));
   }else if(e.elite){
     sfx('oil');
-    banner('📦 精英被击杀，宝箱掉落！');
-    spawnOrb(e.x,e.y,0,false,true);
+    dropLoot(e);
     spawnOrb(e.x,e.y,e.xp,false);
     if(Math.random()<0.4)spawnItem(e.x,e.y,randomItem(true,Math.random()>=(G.cls==='taoist'?0.5:0.3)));
     console.info('done, 精英怪击杀, label: '+e.label+', t: '+Math.floor(G.t));
@@ -1235,6 +1299,7 @@ function darkBurst(p,e){
 }
 function castSkill(id){
   const lv=G.skills[id];if(!lv)return;
+  if(id==='hide'&&G.hideT>0)return;
   let mul=dmgMul();
   if(G.power){
     mul*=2;G.power=false;
@@ -1687,7 +1752,20 @@ function gainXp(v,defer){
 }
 function choiceKey(c){return c.kind+':'+(c.skill||c.gear||c.hex||c.pet||'')}
 function isSkillCard(c){return c.kind==='new'||c.kind==='up'}
-function cardPool(){
+function firstSkill(){
+  if(G.firstUpDone)return '';
+  return G.cls==='taoist'?'skeleton':G.cls==='mage'?'fireball':'';
+}
+function canGear(g){
+  return G.gear[g]<clsGear()[g].names.length&&G.bag[g]<2&&!(g==='boots'&&G.bag[g]===0&&moveCapped());
+}
+function drawWeighted(pool){
+  let total=0;for(const x of pool)total+=x.w;
+  let r=Math.random()*total,i=0;
+  while(i<pool.length-1&&(r-=pool[i].w)>0)i++;
+  return pool.splice(i,1)[0].c;
+}
+function skillPool(){
   const cands=[];
   for(const id in SKILLS){
     const lv=G.skills[id]||0,s=SKILLS[id];
@@ -1696,11 +1774,13 @@ function cardPool(){
     if(lv===0)cands.push({w:RARITY[s.rarity].w*(s.rarity==='l'&&G.t<EARLY_LEGEND_T?EARLY_LEGEND_MUL:1),c:{kind:'new',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${s.desc}`,rarity:s.rarity}});
     else if(lv<MAX_SKILL_LV)cands.push({w:(80-15*(lv-1))*RARITY[s.rarity].w/100,c:{kind:'up',skill:id,title:s.name,sub:`${RARITY[s.rarity].label}技能 · ${skillUpSub(id,lv)}`,rarity:s.rarity}});
   }
-  const gearLines=clsGear();
+  return cands;
+}
+function cardPool(){
+  const cands=skillPool(),gearLines=clsGear();
   for(const g in gearLines){
     const lv=G.gear[g],line=gearLines[g];
-    if(lv>=line.names.length||G.bag[g]>=2)continue;
-    if(g==='boots'&&moveCapped()&&G.bag[g]===0)continue;
+    if(!canGear(g))continue;
     const rar=lv>=2?'e':lv>=1?'r':'c';
     const sub=lv===0?`${line.slot} · ${line.desc} · 获得即穿戴`:`${line.slot}材料 · 身上1+背包${G.bag[g]} · 集满3件自动合成${line.names[lv]}`;
     cands.push({w:(g==='belt'||g==='boots')?30:70,c:{kind:'gear',gear:g,title:line.names[Math.max(0,lv-1)],sub,rarity:rar}});
@@ -1718,6 +1798,76 @@ function cardPool(){
   }
   return cands;
 }
+function rollLoot(source,advance,book=Math.random()<(source==='白野猪'?BOAR_BOOK_RATE:BOOK_RATE)){
+  const gear=Object.keys(clsGear()).filter(canGear);
+  if(book||!gear.length){
+    const reserved=firstSkill();
+    let pool=skillPool().filter(x=>x.c.skill!==reserved);
+    if(source==='白野猪'){
+      const rare=pool.filter(x=>x.c.rarity!=='c');
+      if(rare.length)pool=rare;
+    }
+    if(pool.length)return {source,advance,skill:drawWeighted(pool).skill};
+  }
+  if(!gear.length)return null;
+  const preferred=advance?LOOT_SLOT[source].filter(canGear):gear;
+  const slots=preferred.length?preferred:gear;
+  return {source,advance,gear:slots[Math.floor(Math.random()*slots.length)]};
+}
+function rareLoot(l){
+  if(l.skill)return ['e','l'].includes(SKILLS[l.skill].rarity);
+  return G.gear[l.gear]+G.bag[l.gear]>=RARE_GEAR;
+}
+function lootName(l){
+  if(l.skill){
+    const lv=G.skills[l.skill]||0;
+    return `技能书·${SKILLS[l.skill].name} ${lv?'升':'学'}Lv${lv+1}`;
+  }
+  const g=l.gear,lv=G.gear[g],names=clsGear()[g].names;
+  return names[Math.max(0,lv-1)]+(G.bag[g]?' → '+names[lv]:'')+' ★'+Math.max(1,lv+G.bag[g]);
+}
+function dropLoot(e){
+  if(e.exec)return;
+  const advance=e.boss||e.cmd;
+  const loot=advance||Math.random()<ELITE_LOOT_RATE?rollLoot(e.label,advance):null;
+  const o=(loot||!advance)&&spawnOrb(e.x,e.y,0,false,!loot,false,loot);
+  if(advance){
+    if(loot&&!o)console.info('skip, 实物与必掉道具捆绑, 掉落池已满: '+orbs.length+', 来源: '+e.label);
+    spawnItem(e.x,e.y,e.cmd&&e.cmdIdx===2?'leech':randomItem(),true,o?null:loot);
+  }else if(!o){
+    console.info('skip, 精英掉落池已满: '+orbs.length+', 来源: '+e.label);
+    return;
+  }else if(!loot)banner('📦 精英被击杀，宝箱掉落！');
+  if(!loot)return;
+  const rare=rareLoot(loot);
+  if(rare)sfx('relic');
+  banner((rare?'✦ 珍品 · ':'')+e.label+' 爆出 '+lootName(loot));
+}
+function refreshLoot(){
+  for(const pool of [orbs,items])for(const o of pool){
+    if(!o.alive||!o.loot)continue;
+    const l=o.loot;
+    if(l.gear?canGear(l.gear):G.skills[l.skill]!==MAX_SKILL_LV)continue;
+    o.loot=rollLoot(l.source,l.advance,!!l.skill);
+    if(!o.loot){
+      if(!l.advance)o.chest=true;
+      else if(pool===orbs)o.alive=false;
+    }
+  }
+}
+function takeLoot(l){
+  const name=lootName(l),rare=rareLoot(l);
+  G.lootCount++;
+  if(l.advance)G.lootAdvance++;
+  if(l.gear)applyCard({kind:'gear',gear:l.gear},l.source);
+  else{
+    G.bookCount[l.skill]=(G.bookCount[l.skill]||0)+1;
+    applyCard({kind:G.skills[l.skill]?'up':'new',skill:l.skill},l.source);
+  }
+  spawnText(G.px,G.py-66,(l.advance?'预领 · ':'获得 · ')+name,rare?'#ffd166':'#92ddbd',14);
+  sfx('item');
+  G.hudCd=0;
+}
 function rollChoices(avoid,skillCap){
   const cands=cardPool();
   let pool=cands;
@@ -1726,30 +1876,17 @@ function rollChoices(avoid,skillCap){
     pool=cands.filter(c=>!keys.has(choiceKey(c.c)));
     if(skillCap<1)pool=pool.filter(x=>!isSkillCard(x.c));
     else if(skillCap===1)pool=pool.map(x=>isSkillCard(x.c)?{w:x.w*SECOND_SKILL_MUL,c:x.c}:x);
-    const picks=[];
-    if(pool.length){
-      let total=0;for(const c of pool)total+=c.w;
-      let r=Math.random()*total,idx=0;
-      for(let i=0;i<pool.length;i++){r-=pool[i].w;if(r<=0){idx=i;break}}
-      picks.push(pool[idx].c);
-    }
-    return picks;
+    return pool.length?[drawWeighted(pool)]:[];
   }
-  if((!G.firstUpDone&&!G.cardChest&&(G.cls==='taoist'||G.cls==='mage'))){
+  const first=firstSkill();
+  if(first&&!G.cardChest){
     G.firstUpDone=true;
-    const want=G.cls==='taoist'?{kind:'new',skill:'skeleton'}:{kind:'up',skill:'fireball'};
-    const si=cands.findIndex(x=>x.c.kind===want.kind&&x.c.skill===want.skill);
+    const si=cands.findIndex(x=>x.c.skill===first&&x.c.kind===(G.cls==='taoist'?'new':'up'));
     if(si>=0){
       const picks=[cands.splice(si,1)[0].c];
       let rest=skillCap<2?cands.filter(x=>!isSkillCard(x.c)):cands;
-      while(picks.length<3&&rest.length){
-        let total=0;for(const c of rest)total+=c.w;
-        let r=Math.random()*total,idx=0;
-        for(let i=0;i<rest.length;i++){r-=rest[i].w;if(r<=0){idx=i;break}}
-        picks.push(rest[idx].c);
-        rest.splice(idx,1);
-      }
-      console.info('done, 首升保底, cls: '+G.cls+', skill: '+want.skill+', level: '+G.level+', 卡数: '+picks.length);
+      while(picks.length<3&&rest.length)picks.push(drawWeighted(rest));
+      console.info('done, 首升保底, cls: '+G.cls+', skill: '+first+', level: '+G.level+', 卡数: '+picks.length);
       return picks;
     }
   }
@@ -1763,12 +1900,9 @@ function rollChoices(avoid,skillCap){
   const cultIdx=pool.findIndex(x=>x.c.kind==='cult');
   if(cultIdx>=0)picks.push(pool.splice(cultIdx,1)[0].c);
   while(picks.length<3&&pool.length){
-    let total=0;for(const c of pool)total+=c.w;
-    let r=Math.random()*total,idx=0;
-    for(let i=0;i<pool.length;i++){r-=pool[i].w;if(r<=0){idx=i;break}}
-    picks.push(pool[idx].c);
-    const got=pool.splice(idx,1)[0];
-    if(isSkillCard(got.c)&&++skillN>=skillCap)pool=pool.filter(x=>!isSkillCard(x.c));
+    const got=drawWeighted(pool);
+    picks.push(got);
+    if(isSkillCard(got)&&++skillN>=skillCap)pool=pool.filter(x=>!isSkillCard(x.c));
   }
   return picks;
 }
@@ -1815,8 +1949,14 @@ function consumeCard(){
 function openCards(){
   G.choices=null;
   $('chestTxt').textContent='';
+  let paid=0;
   while(G.pendingLevelUps>0||G.pendingChest>0){
     G.cardChest=G.pendingLevelUps===0;
+    if(G.lootAdvance>0&&(G.cardChest||G.level-G.pendingLevelUps>1)){
+      G.lootAdvance--;paid++;
+      consumeCard();
+      continue;
+    }
     const cs=rollChoices(null,1);
     if(!cs.length){
       console.info('skip, 卡池已抽满跳过选卡, level: '+G.level+', 剩余连升: '+G.pendingLevelUps+', 宝箱: '+G.pendingChest);
@@ -1835,13 +1975,15 @@ function openCards(){
     G.choices=cs;
     const source=G.cardChest?'📦 宝箱':`升级了！Lv.${G.level-G.pendingLevelUps+1}`;
     $('cardTitle').textContent=source+' — 抽一张宝物卡';
-    $('batchHint').textContent=G.pendingLevelUps+G.pendingChest>1?`本批剩余 · 升级 ${G.pendingLevelUps} · 宝箱 ${G.pendingChest}（含本张）`:'';
+    const batch=G.pendingLevelUps+G.pendingChest>1?`本批剩余 · 升级 ${G.pendingLevelUps} · 宝箱 ${G.pendingChest}（含本张）`:'';
+    $('batchHint').textContent=[batch,paid?`打宝已预领 ${paid} 次`:G.lootAdvance?`首升保留 · 预领待抵 ${G.lootAdvance} 次`:''].filter(Boolean).join(' · ');
     renderChoices();
     $('cards').classList.remove('hidden');
     $('cards').scrollTop=0;
     sfx('level');
     return;
   }
+  if(paid)spawnText(G.px,G.py-86,`打宝已领 · 抵 ${paid} 次选卡`,'#e7c585',13);
   G.chestAt=0;G.cardChest=false;G.hudCd=0;
   if(G.state==='levelup'){
     $('cards').classList.add('hidden');
@@ -1865,12 +2007,12 @@ function rerollCard(i){
   renderChoices(redraw);
   sfx('card');
 }
-function applyCard(c){
+function applyCard(c,source=G.cardChest?'宝箱选卡':'升级选卡'){
   if(c.kind==='new')G.skills[c.skill]=1;
   else if(c.kind==='up')G.skills[c.skill]++;
   else if(c.kind==='gear'){
-    if(G.gear[c.gear]===0)equipGear(c.gear);
-    else{G.bag[c.gear]++;if(G.bag[c.gear]>=2)mergeGear(c.gear)}
+    if(G.gear[c.gear]===0)equipGear(c.gear,source);
+    else{G.bag[c.gear]++;if(G.bag[c.gear]>=2)mergeGear(c.gear,source)}
   }
   else if(c.kind==='heal')G.hp=Math.min(G.maxHp,G.hp+G.maxHp*0.3);
   else if(c.kind==='curse'){G.curse++;banner(`☠ 恶魔契约 ${G.curse}/3 · 伤害与受伤同增`)}
@@ -1887,24 +2029,25 @@ function applyCard(c){
     if(c.skill==='skeleton')syncPets();
     activateCombo(c.skill);
   }
+  if(isSkillCard(c)||c.kind==='gear'||c.hex==='spd')refreshLoot();
   refreshBuildBar();
 }
-function equipGear(g){
+function equipGear(g,source){
   const was=moveCapped();
   G.gear[g]++;
+  G.gearSource[g]=source;
+  discover('gear',gearKey(G.cls,g,G.gear[g]));
   const hpGain=(g==='belt'?20:0)+(g==='slot6'&&G.cls==='warrior'?15:0);
   if(hpGain){G.maxHp+=hpGain;G.hp+=hpGain}
   if(!was&&moveCapped())banner('⚡ 移速已达上限 '+MOVE_CAP+' · 迅捷与战靴不再出现');
 }
-function mergeGear(g){
+function mergeGear(g,source){
   const line=clsGear()[g];
   if(G.gear[g]<1||G.gear[g]>=line.names.length||G.bag[g]<2)return;
   G.bag[g]=0;
-  equipGear(g);
+  equipGear(g,source+' · 合成');
   banner('⚒ 合成 '+line.names[G.gear[g]-1]+' ★'+G.gear[g]);
   sfx('card');
-  refreshBuildBar();
-  renderCharPanel();
 }
 function pickCard(i){
   if(G.state!=='levelup'||!G.choices||!G.choices[i])return;
@@ -1927,10 +2070,11 @@ function resetGame(){
   G.spawnCd=0;G.bossCount=0;G.nextBossAt=BOSS_FIRST;G.ramped=false;G.cmdCount=0;G.nextCmdAt=CMD_FIRST;
   G.banner='';G.bannerT=0;G.pendingLevelUps=0;G.choices=null;G.rerollLeft=0;G.cardChest=false;G.firstUpDone=false;G.resumeT=0;
   G.pendingChest=0;G.chestAt=0;G.notice='';G.noticeUntil=0;
+  G.lootAdvance=0;G.lootCount=0;G.gearSource={};G.bookCount={};
   G.trial=null;G.trialResult=[];G.damage={};G.newHonor=[];G.honorAt=null;
   discover('skill',cls.startSkill);
-  G.scene=0;
-  $('sceneTxt').textContent=SCENES[0].name;
+  G.localNext=true;
+  enterScene(0);
   $('trialTxt').textContent='';$('chestTxt').textContent='';
   refreshBuildBar();
   $('charOv').classList.add('hidden');
@@ -1981,8 +2125,28 @@ function refreshTitle(){
     btn.setAttribute('aria-pressed',String(worn));
   }
 }
-function showBook(kind){
-  const note={honor:'新称号自动佩戴，可改戴或取消，不增加战力。',monster:'击杀后入册 · 精英归入原种，普通与首领单独记录。',skill:'习得后入册 · 包括每个职业的开局技能。',item:'拾取后入册 · 各职业共用收藏进度。'};
+function showGearBook(cls){
+  for(const btn of $('gearTab').children){
+    const id=btn.dataset.cls;
+    const n=journal.gear.filter(k=>GEAR_BOOK[k].cls===id).length;
+    const total=Object.values(GEAR_BOOK).filter(entry=>entry.cls===id).length;
+    btn.setAttribute('aria-pressed',String(id===cls));
+    btn.textContent=`${CLASSES[id].name} ${n}/${total}`;
+  }
+  const list=$('bookList');
+  list.innerHTML=Object.entries(CLASSES[cls].gear).map(([g,line])=>{
+    let found=0;
+    const steps=line.names.map((name,i)=>{
+      const known=journal.gear.includes(gearKey(cls,g,i+1));
+      if(known)found++;
+      return `<div class="${known?'found':'locked'}"><b>★${i+1}</b>${known?name:'未收录'}</div>`;
+    }).join('');
+    return `<h3 class="gearLine" data-icon="${g}">${line.slot}<span>${found} / ${line.names.length}</span></h3><div class="gearStep">${steps}</div>`;
+  }).join('');
+  mountLootIcon(list,cls);
+}
+function showBook(kind,cls=G.cls||Object.keys(CLASSES)[0]){
+  const note={honor:'新称号自动佩戴，可改戴或取消，不增加战力。',monster:'击杀后入册 · 精英归入原种，普通与首领单独记录。',skill:'习得后入册 · 包括每个职业的开局技能。',item:'拾取后入册 · 这些道具不会占用装备栏。',gear:'穿戴后收录 · 同名装备分职业收藏，不增加战力。'};
   $('bookNote').textContent=note[kind];
   for(const btn of $('bookTab').children){
     const key=btn.dataset.book;
@@ -1990,6 +2154,10 @@ function showBook(kind){
     btn.querySelector('span').textContent=journal[key].length+' / '+Object.keys(BOOK[key]).length;
   }
   const list=$('bookList');
+  $('gearTab').classList.toggle('hidden',kind!=='gear');
+  list.classList.toggle('gearBook',kind==='gear');
+  list.scrollTop=0;
+  if(kind==='gear'){showGearBook(cls);return}
   list.innerHTML='';
   for(const [id,entry] of Object.entries(BOOK[kind])){
     const found=journal[kind].includes(id);
@@ -2022,7 +2190,6 @@ function showBook(kind){
     list.appendChild(card);
   }
   if(kind==='honor')refreshTitle();
-  list.scrollTop=0;
 }
 function closeJournal(){
   $('journalOv').classList.add('hidden');
@@ -2036,14 +2203,19 @@ function selectCls(id){
 }
 function renderClsRow(){
   const row=$('clsRow');
-  row.innerHTML='';
-  for(const id in CLASSES){
+  if(!row.childElementCount)for(const id in CLASSES){
     const c=CLASSES[id];
-    const d=document.createElement('div');
-    d.className='clsOpt'+(G.cls===id?' sel':'');
-    d.innerHTML=`<div class="nm" style="color:${c.color}">${c.icon} ${c.name}</div><div class="tg">${c.tag}</div><div class="bl">${c.blurb}</div>`;
+    const d=document.createElement('button');
+    d.type='button';d.className='clsOpt';d.dataset.cls=id;
+    d.innerHTML=`<canvas width="300" height="300" aria-hidden="true"></canvas><span class="nm" style="color:${c.color}">${c.name}</span><span class="tg">${c.tag}</span><span class="bl">${c.blurb}</span>`;
+    drawCharPreview(d.firstElementChild,id,Object.fromEntries(Object.keys(c.gear).map(g=>[g,3])));
     d.addEventListener('click',()=>selectCls(id));
     row.appendChild(d);
+  }
+  for(const btn of row.children){
+    const selected=G.cls===btn.dataset.cls;
+    btn.classList.toggle('sel',selected);
+    btn.setAttribute('aria-pressed',String(selected));
   }
   $('startBtn').disabled=!G.cls;
   $('startBtn').textContent=G.cls?'⚔ 开始割草':'请先选择职业';
@@ -2076,6 +2248,11 @@ function renderRecap(death,name){
   $('overHonor').textContent=titleText()+name;
   $('deathLine').textContent=death||'';
   $('earned').textContent=G.newHonor.length?'本局解锁 · '+G.newHonor.map(id=>HONOR[id].name).join('、'):'';
+  $('lootTotal').textContent=`拾取实物 ${G.lootCount} 件`;
+  const worn=Object.keys(clsGear()).filter(g=>G.gear[g]>0);
+  $('lootReport').innerHTML=worn.length?`<div class="eqGrid">${worn.map(g=>gearCell(g,false)).join('')}</div>`:'<div class="hint">本局未穿戴装备</div>';
+  $('bookReport').innerHTML=Object.entries(G.bookCount).map(([id,n])=>`<span data-icon="book">技能书·${SKILLS[id].name} ×${n}</span>`).join('');
+  mountLootIcon($('reportScroll'),G.cls);
   const rows=Object.entries(G.damage).sort((a,b)=>b[1]-a[1]);
   const total=rows.reduce((sum,row)=>sum+row[1],0);
   const amount=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:1});
@@ -2097,7 +2274,7 @@ function gameOver(win,death){
   G.state='over';
   if(win)discover('honor','win');
   if(G.pendingChest)console.info('skip, 战局结束不再开箱, 宝箱: '+G.pendingChest+', t: '+G.t);
-  G.pendingChest=0;G.chestAt=0;
+  G.pendingChest=0;G.chestAt=0;G.lootAdvance=0;
   G.score=G.kills*10+Math.floor(G.t)*5+G.bossKills*200+(win?1000:0);
   const{board,rank,entry}=submitScore();
   $('overTitle').textContent=win?'🏆 通关！玛法大陆记住了你的名字':'💀 战死沙场';
@@ -2119,7 +2296,7 @@ function setPause(p){
   else if(!p&&G.state==='pause'){G.state='play';$('pauseOv').classList.add('hidden')}
 }
 function toMenu(){
-  G.state='menu';G.started=false;
+  G.state='menu';G.started=false;G.lootAdvance=0;
   $('pauseOv').classList.add('hidden');
   $('charOv').classList.add('hidden');
   $('over').classList.add('hidden');
@@ -2128,22 +2305,29 @@ function toMenu(){
   $('menu').classList.remove('hidden');
   refreshMenu();
 }
-function pullPickup(o,dx,dy,d,dt){
-  const pull=Math.min(1,560*dt*2.6/Math.max(d,24));
+const isXpOrb=o=>!o.chest&&!o.oil&&!o.loot;
+function pullPickup(o,pr,dt,xp=false){
+  const dx=G.px-o.x,dy=G.py-o.y,d=Math.hypot(dx,dy);
+  let pull=0;
+  if(o.mag)pull=900*dt/Math.max(d,30);
+  else if(d<pr)pull=Math.min(1,560*dt*2.6/Math.max(d,24));
+  else if(xp||d<pr*3.5&&(o.chest||o.oil||o.loot))pull=(xp?13:26)*dt/Math.max(d,1);
   o.x+=dx*pull;o.y+=dy*pull;
+  return d<16;
 }
 function update(dt){
   const before=G.t;
   G.t+=dt;
   if(before+EPS<COMBO_AT&&due(COMBO_AT))activateCombo();
-  if(before<CHAPTER_AT&&G.t>=CHAPTER_AT)discover('honor','chapter');
   if(!G.trial&&due(TRIALS[0].at))startTrial();
-  const si=sceneIdx();
-  if(si!==G.scene){
-    G.scene=si;
-    $('sceneTxt').textContent=SCENES[si].name;
-    banner(SCENES[si].chapter?'☠ 远征开启 · 蜈蚣洞 — 新技能与属性强化进卡池':'🗺 进入 '+SCENES[si].name);
-    if(SCENES[si].chapter)console.info('done, 远征章节开启, t: '+Math.floor(G.t));
+  if(G.t>=CHAPTER_AT&&G.scene<CHAPTER_BOSSES[0].scene){
+    enterScene(CHAPTER_BOSSES[0].scene);
+    discover('honor','chapter');
+    banner('☠ 远征开启 · 蜈蚣洞 — 远征技能解锁');
+    console.info('done, 远征章节开启, t: '+Math.floor(G.t));
+  }else if(G.scene===0&&due(SCENES[1].at)){
+    enterScene(1);
+    banner('🗺 进入 '+SCENES[1].name);
   }
   if(!G.ramped&&G.t>=ENRAGE_AT){
     G.ramped=true;
@@ -2376,20 +2560,11 @@ function update(dt){
   let tookChest=false;
   for(const o of orbs){
     if(!o.alive)continue;
-    const dx=G.px-o.x,dy=G.py-o.y,d=Math.hypot(dx,dy);
-    if(o.mag){
-      const pull=900*dt/Math.max(d,30);
-      o.x+=dx*pull;o.y+=dy*pull;
-    }else if(d<pr){
-      pullPickup(o,dx,dy,d,dt);
-    }else if(d<pr*3.5||(!o.chest&&!o.oil)){
-      const pull=(o.chest||o.oil?26:13)*dt/Math.max(d,1);
-      o.x+=dx*pull;o.y+=dy*pull;
-    }
-    if(d<16){
+    if(pullPickup(o,pr,dt,isXpOrb(o))){
       if(o.chest&&G.pendingChest>=CHEST_BATCH)continue;
       o.alive=false;
-      if(o.chest){
+      if(o.loot)takeLoot(o.loot);
+      else if(o.chest){
         if(!G.pendingChest)G.chestAt=G.t+CHEST_WAIT;
         G.pendingChest++;tookChest=true;G.hudCd=0;
         spawnText(G.px,G.py-34,'宝箱 +1','#e8a33d',14);
@@ -2405,18 +2580,11 @@ function update(dt){
       }
     }
   }
-  const chestReady=G.pendingChest&&(G.pendingChest>=CHEST_BATCH||due(G.chestAt)||
-    tookChest&&cardPool().every(x=>x.c.kind==='cult'||x.c.kind==='curse'));
-  if((G.pendingLevelUps||chestReady)&&!(G.t>=WIN_TIME&&G.kills>=WIN_KILLS)){
-    openCards();
-    if(G.state==='levelup')return;
-  }
   for(const it of items){
     if(!it.alive)continue;
-    const dx=G.px-it.x,dy=G.py-it.y,d=Math.hypot(dx,dy);
-    if(d<pr)pullPickup(it,dx,dy,d,dt);
-    if(d<16){
+    if(pullPickup(it,pr,dt)){
       it.alive=false;
+      if(it.loot)takeLoot(it.loot);
       discover('item',it.kind);
       if(it.kind==='ring'){
         if(G.shield)spawnText(G.px,G.py-46,'护身戒指已佩戴','#7ee8d0',12);
@@ -2437,7 +2605,7 @@ function update(dt){
         spawnEffect(G.px,G.py,8,30,0.35,'ring','#b48cff');
       }else if(it.kind==='pearl'){
         let n=0;
-        for(const o of orbs)if(o.alive&&!o.chest&&!o.oil&&!o.mag){o.mag=true;n++}
+        for(const o of orbs)if(o.alive&&isXpOrb(o)&&!o.mag){o.mag=true;n++}
         spawnText(G.px,G.py-34,'聚灵珠：全图经验吸入（'+n+'）','#4fd0ff',14);
         spawnEffect(G.px,G.py,8,30,0.35,'ring','#4fd0ff');
         console.info('done, 聚灵珠吸入经验球, count: '+n+', t: '+Math.floor(G.t));
@@ -2457,6 +2625,12 @@ function update(dt){
       sfx('item');
       console.info('hit, 拾取道具, kind: '+it.kind+', t: '+Math.floor(G.t));
     }
+  }
+  const chestReady=G.pendingChest&&(G.pendingChest>=CHEST_BATCH||due(G.chestAt)||
+    tookChest&&cardPool().every(x=>x.c.kind==='cult'||x.c.kind==='curse'));
+  if((G.pendingLevelUps||chestReady)&&!(G.t>=WIN_TIME&&G.kills>=WIN_KILLS)){
+    openCards();
+    if(G.state==='levelup')return;
   }
   for(const p of parts){
     if(!p.alive)continue;
@@ -2505,7 +2679,8 @@ function refreshHud(){
   $('timeTxt').textContent=fmtTime(G.t);
   $('killTxt').textContent='击杀 '+G.kills+(G.kills<WIN_KILLS?' / '+WIN_KILLS:' ✓');
   $('scoreTxt').textContent='积分 '+G.score;
-  $('chestTxt').textContent=G.pendingChest?`宝箱 ${G.pendingChest}/${CHEST_BATCH} · ${Math.ceil(G.chestAt-G.t-EPS)}秒`:'';
+  const chest=G.pendingChest?`宝箱 ${G.pendingChest}/${CHEST_BATCH} · ${Math.ceil(G.chestAt-G.t-EPS)}秒`:'';
+  $('chestTxt').textContent=[chest,G.lootAdvance?`预领待抵 ${G.lootAdvance} 次`:''].filter(Boolean).join('\n');
   const t=G.trial;
   $('trialTxt').textContent=t?`${trialName(t)} ${trialProgress(t)} · ${t.kind==='hold'?'左右夹击':'旋转来袭'} · 余 ${Math.ceil(t.at+TRIAL_TIME-G.t-EPS)}秒`:'';
   if(t)t.bannerY=$('trialTxt').getBoundingClientRect().bottom+Math.min(24,W/22)+8;
@@ -2516,7 +2691,7 @@ function refreshBuildBar(){
   for(const g in gearLines){
     const line=gearLines[g],lv=G.gear[g];
     const frag=G.bag[g]>0?' '+G.bag[g]+'/2':'';
-    h+=`<div class="bbCell${lv>0?' on':''}"><span>${line.slot}</span><b>${lv>0?'★'+lv+frag:'—'}</b></div>`;
+    h+=`<div class="bbCell${lv>0?' on':''}${lv>=RARE_GEAR?' rare':''}"><span>${lv?line.names[lv-1]:line.slot}</span><b>${lv?'★'+lv+frag:'—'}</b></div>`;
   }
   if(G.cult>0)h+=`<div class="bbCell on l"><span>热血修炼</span><b>★${G.cult}</b></div>`;
   for(const kd of PETS_LINE)if(G.petCards[kd.kind]>0)h+=`<div class="bbCell on l"><span>召兽·${kd.name}</span><b>★${G.petCards[kd.kind]}</b></div>`;
@@ -2527,15 +2702,21 @@ function refreshBuildBar(){
   }
   $('buildBar').innerHTML=h;
 }
+function gearCell(g,progress){
+  const line=clsGear()[g],lv=G.gear[g],max=line.names.length;
+  const source=G.gearSource[g];
+  let detail='';
+  if(progress&&lv){
+    if(lv===max)detail='已顶级';
+    else if(g==='boots'&&moveCapped()&&!G.bag[g])detail='移速已达上限';
+    else detail=`碎片 ${G.bag[g]}/2 · 集满自动合成`;
+  }
+  return `<div class="eqCell${lv?' on':''}${lv>=RARE_GEAR?' rare':''}"><div class="eqSlot" data-icon="${g}">${line.slot}<span>${lv?'★'+lv+(progress?' / '+max:''):'—'}</span></div><b>${lv?line.names[lv-1]:'未装备'}</b>${source?`<div>${esc(source)}</div>`:''}${detail?`<div class="eqFrag">${detail}</div>`:''}</div>`;
+}
 function renderCharPanel(){
   const cls=CUR_CLASS(),gearLines=clsGear();
   $('charTitle').textContent='角色 · '+titleText()+playerName();
-  const eq=Object.keys(gearLines).map(g=>{
-    const line=gearLines[g],lv=G.gear[g];
-    const frag=lv>0&&lv<line.names.length?`<span class="eqFrag">碎片 ${G.bag[g]}/2 · 集满自动合成</span>`:'';
-    const act=lv>=line.names.length?'<span class="eqMax">已顶级</span>':(g==='boots'&&moveCapped()?'<span class="eqMax">移速已达上限</span>':'');
-    return `<div class="eqCell${lv>0?' on':''}"><span class="eqSlot">${line.slot}</span><b>${lv>0?line.names[lv-1]:'未装备'}</b><span class="eqLv">${lv>0?'★'+lv+' / '+line.names.length:'—'}</span>${frag}${act}</div>`;
-  }).join('');
+  const eq=Object.keys(gearLines).map(g=>gearCell(g,true)).join('');
   const rows=[
     ['职业',`<span style="color:${cls.color}">${cls.icon} ${cls.name}</span>`],['等级','Lv.'+G.level],
     ['气血',Math.ceil(G.hp)+' / '+G.maxHp],[dmgName(),'×'+dmgMul().toFixed(2)],
@@ -2561,7 +2742,8 @@ function renderCharPanel(){
     return `<div class="${on?'active':''}"><b>${c.name} · ${on?'已生效':'待激活'}</b>　${c.effect}<br>${pair}</div>`;
   }).join('');
   $('charBody').innerHTML=`<div class="charPreview"><canvas id="charCv" width="300" height="300"></canvas></div><div class="eqGrid">${eq}</div><div class="atGrid">${rowsHtml}</div><div class="skRow">${sk}</div><div class="comboList">技能联动 · 满 ${COMBO_AT/60} 分钟且两项均达 Lv${COMBO_LV}${combo}</div>`;
-  drawCharPreview();
+  mountLootIcon($('charBody'),G.cls);
+  drawCharPreview($('charCv'),G.cls,G.gear);
 }
 function openCharPanel(){
   if(G.state!=='play')return;
@@ -2575,7 +2757,124 @@ function closeCharPanel(){
   G.state='resume';G.resumeT=RESUME_FREEZE;
 }
 function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=(h^(h>>13))*1274126177|0;return (h^(h>>16))>>>0}
-function sceneIdx(){let i=0;for(let j=SCENES.length-1;j>=0;j--)if(G.t>=SCENES[j].at){i=j;break}return i}
+function enterScene(i){
+  G.scene=i;
+  $('sceneTxt').textContent=SCENES[i].name;
+}
+function bakeLandmark(sc){
+  const pal={k:'#0b0909',d:'#514846',s:'#867e76',S:'#c3b9a1',p:'#4b3026',w:'#956037',W:'#c9924d',h:'#e5ba6a',f:'#ef6836',F:'#ffcf69',g:'#496541',G:'#85a152',b:'#597d88',r:'#aa3832',v:'#88416d',a:`rgb(${sc.deco})`};
+  const grid=Array.from({length:32},()=>Array(56).fill('.'));
+  function stamp(x,y,rows){
+    rows.forEach((row,j)=>{
+      for(let i=0;i<row.length;i++)if(row[i]!=='.')grid[y+j][x+i]=row[i];
+    });
+  }
+  const fire=['...f..','..ff.f','.fFfff','ffFFff','.ffff.','ssssss','.dssd.','..dd..','.ssss.'];
+  const pillar=['SSSSSSSS','dsassasd','.ssssss.','.dsasdd.','.dsasdd.','.dsasdd.','.dsasdd.','.dsasdd.','.dsasdd.','.dssadd.','.dsasdd.','.dsasdd.','ssssssss','dssssssd','dddddddd'];
+  const stone=['.sssd..ssd','sddd..ddd.','...ssssd..','....ddddd.'];
+  const skull=['.SSSS.','SSSSSS','SkkSkk','.SSSS.','..S.S.'];
+  if(sc.kind==='grass'){
+    const hut=[
+      '........ppp.....dd..','......ppWWWpp...sd..','....ppWWhhhWWpp.sd..','...pWWhhWhWhhWWppp..',
+      '..pWhhWhhWhhWhhWWpp.','.pWWhWhWhWhWhWhWWWp.','pWWhWhWhWhWhWhWhWWWp','wwWwWwwWwwWwWwwWwWww',
+      '.pppppppppppppppppp.','..pWwwwpwwwwpwwwWp..','..pwFFwpkkkkpwFFwp..','..pwwwwpkkkkpwwwwp..',
+      '..pWwwwpkkkkpwwwWp..','..pwwwwpkkkkpwwwwp..','.dsssssdssssdhssssd.','..dddd.ssSSss.dddd..'
+    ];
+    stamp(23,1,hut);stamp(1,7,hut);
+    for(let x=21;x<47;x+=6)stamp(x,19,['.W....','.w....','WWWWWW','.w....','wwwwww','.p....']);
+    stamp(39,15,['....pppp....','..ppWWWWpp..','.pWWWhhWWWp.','pppppppppppp','..w..S...w..','..w..s...w..','..w..s...w..','.ssssssssss.','sskkkkkkkkss','dsbbbbbbbbsd','sSSssSSssSSs','dssddssddssd','.dddddddddd.']);
+    stamp(7,25,stone);
+  }else if(sc.kind==='forest'){
+    const tree=[
+      '.......GGg......','.....GGGgggg....','...GGGgGggGggg..','..GGggggggggggg.',
+      '.GGggGgggGgggpg.','ggggggGggggggppg','.ggggggggppggpg.','...gppggppgggg..',
+      '....wppggp.w....','....pwwpw.p.....','.....pwwwp......','......pwwp......',
+      '......pwwp......','......pwpp......','.....pwwwpp.....','...ppwwppwppp...'
+    ];
+    stamp(6,0,tree);stamp(0,8,tree);stamp(38,1,tree);
+    stamp(39,17,['........pw.','..w...wpw..','w.pw..pp..p','wpppw.p.pp.','...ppwpp...','....pwpp...','....pwp....','...ppwwp...','..ppwwpppp.','ppp..p....p']);
+    for(let j=0;j<7;j++)stamp(29-2*j,j*4,stone);
+  }else if(sc.kind==='bone'){
+    stamp(3,3,[
+      '....sssssssss....','..ssddddddddsss..','.sddWWWWWWWWWdds.','sdWWwwwwwwwwwWWds',
+      'sdwpkwwpppwwkpwds','ddwpkwkkkkkwkpwdd','sdwpkkkkkkkkkpwds','sdwpkkkkkkkkkpwds',
+      'ddwpkkkkkkkkkpwdd','sdwpkkkkkkkkkpwds','ddwpkkkkkkkkkpwdd','ddwpkkkkkkkkkpwdd'
+    ]);
+    for(let j=0;j<8;j++)stamp(7+j*2,15+j*2,['wwSwwwwwSww','..s.....s..']);
+    stamp(14,15,['...ss...s...','..sbss.ssb..','.ssbssbbsss.','SSSSSSSSSSSS','.dwwwwwwwwd.','.dswwwwwwsd.','.dwwwwwwwwd.','..dddddddd..','..sks..sks..','...s....s...']);
+    stamp(30,9,fire);stamp(37,21,skull);stamp(44,25,['S......S','.SS..SS.','...SS...','.SS..SS.','S......S']);
+  }else if(sc.kind==='woma'){
+    stamp(4,4,pillar);stamp(44,4,pillar);
+    stamp(17,13,['........aa......','.......aFFa.....','........aa......','..SSSSSSSSSSSS..','...dsaaaasssd...','...dssaaasssd...','...dsaaaasssd...','..ssssssssssss..','.dddddddddddddd.','SSSSSSSSSSSSSSSS','dddddddddddddddd']);
+    stamp(11,18,fire);stamp(35,18,fire);stamp(23,25,stone);
+  }else if(sc.kind==='zuma'){
+    const wall=['SSSSSSSSSS','ssssdssssd','dddddddddd','sdssssdsss','dddddddddd'];
+    for(let i=0;i<5;i++){stamp(2+i*10,15,wall);if(i===0||i===3)stamp(3+i*10,10,wall)}
+    stamp(16,1,[
+      '......ssssssss......','.....saaSSSSaas.....','...ssSSSSSSSSSSss...','....ddsssasssddd....',
+      '....dsffsssffsdd....','.....dsssdssssd.....','......dssssssd......','...sssssaaaaassss...',
+      '..sSsssaassaaassSs..','..dssdssaSSassdssd..','..dssddsaSSasddssd..','..dsdddsaaaaddddsd..',
+      '..SssSdssssssdSssS..','...ddssssdssssdd....','....dssddddssd......','....dssddddssd......',
+      '...sssssssssssss....','..ddddddddddddddd...','.ssSSSSSSSSSSSSsss..','dddddddddddddddddddd'
+    ]);
+    stamp(32,23,stone);stamp(6,20,stone);
+  }else if(sc.kind==='redmoon'){
+    stamp(1,1,[
+      's..........s..........s','.s.........s.........s.','..ss.......s.......ss..','...sSS.....s.....SSs...',
+      '....s.SSSSSSSSSSS.s....','.....s.....s.....s.....','.....sS....s....Ss.....','....s..sSSSSSSSs..s....',
+      '...s...S.s.s.s.S...s...','sSSSSSSSSSSSSSSSSSSSSSs','...s...S.s.s.s.S...s...','....s..sSSSSSSSs..s....',
+      '.....sS....s....Ss.....','.....s.....s.....s.....','....s.SSSSSSSSSSS.s....','...sSS.....s.....SSs...',
+      '..ss.......s.......ss..','.s.........s.........s.','s..........s..........s'
+    ]);
+    const egg=['..ss..','.sass.','saasss','sasssd','sssssS','.sssd.','..dd..'];
+    stamp(33,11,egg);stamp(28,16,egg);stamp(37,16,egg);stamp(32,19,egg);
+    stamp(12,24,['rrr..........r......rrrr...........rr','...rrrr....rr.rr.rrr....rrrrr...rrr..','.....r.rrrr.....r............rrr...r.','....r.....rr.................r......r']);
+  }else if(sc.kind==='centipede'){
+    const cap=['....GGGG....','..GGaGGaGg..','.GaGGGGGagg.','GGGGGaGGGGgg','gggggggggggg','....dssd....','....dsd.....','....dsd.....','...dsdsd....'];
+    stamp(8,9,cap);stamp(1,15,cap);stamp(40,14,cap);
+    stamp(21,4,['.....ssssss.....','...ssddddddss...','..ss........ss..','.ss..ssssss..ss.','ss..ssddddss..ss','...ss......ss...','..ss..ssss..ss..','.ss..sdddds..ss.','....ss....ss....','...ss..ss..ss...','..ss..sdds..ss..','.....s....s.....']);
+    stamp(12,21,['......gggggg..gggggggggg.......','...gggaaggggggggggaaggggggg....','.ggggaaggggaaaggggggggggaggggg.','ggggggggggggggggaaggggggaaggggg','....ggggggggggggggggggggggg....','..........ggggggg..............']);
+  }else if(sc.kind==='niumo'){
+    stamp(2,7,pillar);stamp(43,7,pillar);stamp(21,12,pillar);
+    stamp(12,1,[
+      'SS......................SS','SS......................SS','sSS....................SSs','.sSS..................SSs.',
+      '..sSSS...ssssssss...SSSs..','...ssSSSsaSSSSSSasSSSss...','.....sssssaaaaaasssss.....','......ssdssaaaassdss......',
+      '.......ddFFssssFFdd.......','........dssassassd........','.........dssssssd.........','.........sddssdds.........',
+      '..........dddddd..........','...........aaaa...........'
+    ]);
+    stamp(10,17,fire);stamp(34,17,fire);
+  }else if(sc.kind==='molong'){
+    const shard=['...a..','..aSv.','..aSv.','.aaSvv','.aavvv','.avvvd','vvvddd'];
+    stamp(14,2,[
+      '..vv..................vv..','...aav...vvvvvvvv...vaa...','....vaavvaaaaaaaavvaav....','.....vaaavvvaavvvaaav.....',
+      '..vvvvaavSSvaavSSvaavvvv..','vaaaaaavvaSvaavSavvaaaaaav','...vaavvvvaaSSaavvvvaav...','...vv..vvaSvaavSavv..vv...',
+      '.......vavvvvvvvvav.......','......va..vSaavS..av......','.....vv...vvaavv...vv.....','..........vvaavv..........',
+      '..........dvaavd..........','..........dvaavd..........','.........ddvaavdd.........','........vvvaaaavvv........',
+      '.......dddddddddddd.......'
+    ]);
+    for(let i=0;i<3;i++){stamp(i*6,14+i*3,shard);stamp(48-i*6,14+i*3,shard)}
+    stamp(21,22,skull);stamp(28,22,skull);
+  }
+  return bakeSprite({pal,rows:grid.map(row=>row.join(''))}).frames[0];
+}
+for(const sc of SCENES)sc.landmark=bakeLandmark(sc);
+function drawLandmark(sc,camX,camY){
+  const step=360,pic=sc.landmark;
+  ctx.save();
+  ctx.globalAlpha=0.36;
+  for(let i=Math.floor(camX/step);i*step<camX+W;i++){
+    for(let j=Math.floor(camY/step);j*step<camY+H;j++){
+      const h=hash2(i,j),size=3+(h&1);
+      const x=i*step+24+h%98,y=j*step+50+(h>>>8)%146;
+      ctx.save();
+      ctx.translate(x+(h&2?pic.width*size:0),y);
+      ctx.scale(h&2?-size:size,size);
+      ctx.drawImage(pic,0,0);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
 function drawSceneDeco(sc,x,y,h){
   const c=sc.deco;
   if(sc.kind==='grass'){
@@ -4946,10 +5245,11 @@ const PLAYER_CAPE={
     'q.......................',
     'q.......................']}
 };
+const HIGH_TINT=['#89dfff','#ff7658','#d6a8ff','#ffd166'];
 const PLAYER_JEW={
-  necklace:{warrior:['#4a9a5a','#d4a017','#f0d890','#e8f0f8','#ff6a4a'],mage:['#c0392b','#7db8ff','#f0d890','#e8f0f8','#ff6a4a'],taoist:['#7db8ff','#8fd6a0','#f0d890','#e8f0f8','#ff6a4a']},
-  bracelet:['#c05a5a','#c0c8d0','#f0e0a0','#e8f0f8','#ff6a4a'],
-  ring:['#c0c8d0','#d4a017','#ffe8a0','#e8f0f8','#ff6a4a']
+  necklace:{warrior:['#4a9a5a','#d4a017','#f0d890','#e8f0f8',...HIGH_TINT],mage:['#c0392b','#7db8ff','#f0d890','#e8f0f8',...HIGH_TINT],taoist:['#7db8ff','#8fd6a0','#f0d890','#e8f0f8',...HIGH_TINT]},
+  bracelet:['#c05a5a','#c0c8d0','#f0e0a0','#e8f0f8',...HIGH_TINT],
+  ring:['#c0c8d0','#d4a017','#ffe8a0','#e8f0f8',...HIGH_TINT]
 };
 function composePlayer(cls,g){
   const base=PLAYER_BASE[cls];
@@ -4971,7 +5271,41 @@ function composePlayer(cls,g){
   apply(arm[Math.min(g.armor,arm.length-1)]);
   if(g.armor===0)apply({y:7,pal:PLAYER_CAPE[cls].pal,rows:PLAYER_CAPE[cls].rows});
   apply(sl6[Math.min(g.slot6,sl6.length-1)]);
-  apply(wpn[Math.min(g.weapon,wpn.length-1)]);
+  const armor=HIGH_TINT[g.armor-5],crest=HIGH_TINT[g.slot6-5],weapon=HIGH_TINT[g.weapon-5];
+  if(armor){
+    pal.m=armor;pal.l=shade(armor,0.55);pal.j=shade(armor,-0.3);
+    for(const x of [5,18]){
+      grid[7][x]='l';grid[8][x]='m';grid[9][x]='j';
+      if(g.armor>=7){grid[6][x]='m';grid[7][x+(x<12?-1:1)]='l'}
+    }
+    if(g.armor===8){grid[14][9]=grid[14][14]='m';grid[15][10]=grid[15][13]='l'}
+  }
+  if(crest){
+    if(cls==='warrior'){
+      pal.V=crest;grid[2][11]=grid[2][12]='V';
+      if(g.slot6>=7)grid[0][6]=grid[0][17]='V';
+    }else if(cls==='mage'){
+      pal.n=crest;pal.p=shade(crest,-0.36);pal.q=shade(crest,-0.65);
+      for(const y of [9,12,15,18,21,23])grid[y][3]='n';
+    }else{
+      pal.y=crest;pal.f=shade(crest,0.56);
+      grid[10][2]=grid[14][2]='y';grid[15][3]='i';
+    }
+  }
+  apply(wpn[weapon&&cls==='taoist'?3:Math.min(g.weapon,wpn.length-1)]);
+  if(weapon){
+    if(cls==='warrior'){
+      pal.g=weapon;pal.X=shade(weapon,-0.55);
+      for(const y of [2,5,8,11])grid[y][23-Math.floor(y/3)]='g';
+      if(g.weapon>=7)grid[13][16]=grid[13][20]='g';
+    }else if(cls==='mage'){
+      pal.r=weapon;pal.Q=shade(weapon,0.66);pal.G=shade(weapon,-0.4);
+      grid[4][19]=grid[4][23]='G';grid[5][20]=grid[5][22]='r';
+    }else{
+      pal.F=shade(weapon,0.6);pal.x=shade(weapon,-0.4);
+      grid[3][18]=grid[3][22]='x';grid[4][20]='x';
+    }
+  }
   if(g.necklace>0){pal.N=PLAYER_JEW.necklace[cls][Math.min(g.necklace,PLAYER_JEW.necklace[cls].length)-1];grid[8][10]='N';grid[8][11]='N';grid[8][12]='N';grid[8][13]='N';grid[9][11]='N';}
   if(g.bracelet>0){pal.z=PLAYER_JEW.bracelet[Math.min(g.bracelet,PLAYER_JEW.bracelet.length)-1];grid[15][17]='z';}
   if(g.ring>0){pal.R=PLAYER_JEW.ring[Math.min(g.ring,PLAYER_JEW.ring.length)-1];grid[17][18]='R';}
@@ -4981,28 +5315,91 @@ function composePlayer(cls,g){
 }
 
 const PLAYER_PIX={};
-function getPlayerPix(){
-  const g=G.gear,key=G.cls+g.weapon+g.slot6+g.armor+g.necklace+g.bracelet+g.ring;
+function getPlayerPix(cls=G.cls,g=G.gear){
+  const key=cls+g.weapon+g.slot6+g.armor+g.necklace+g.bracelet+g.ring;
   let s=PLAYER_PIX[key];
-  if(!s)s=PLAYER_PIX[key]=bakeSprite(composePlayer(G.cls,g));
+  if(!s)s=PLAYER_PIX[key]=bakeSprite(composePlayer(cls,g));
   return s;
 }
-function drawCharPreview(){
-  const pc=$('charCv');if(!pc)return;
+function drawCharPreview(pc,cls,gear){
   const g=pc.getContext('2d');
   g.setTransform(1,0,0,1,0,0);
   g.clearRect(0,0,pc.width,pc.height);
   g.imageSmoothingEnabled=false;
-  const s=getPlayerPix(),sc=8,dw=s.w*sc,dh=s.h*sc;
+  const s=getPlayerPix(cls,gear),sc=8,dw=s.w*sc,dh=s.h*sc;
   g.fillStyle='rgba(0,0,0,0.35)';
   g.beginPath();g.ellipse(150,150+dh/2+4,40,10,0,0,TAU);g.fill();
-  if(G.gear.armor>=3){
+  if(gear.armor>=RARE_GEAR){
     const gr=g.createRadialGradient(150,150,0,150,150,110);
-    gr.addColorStop(0,`rgba(${CLS_GLOW[G.cls]},0.12)`);
-    gr.addColorStop(1,`rgba(${CLS_GLOW[G.cls]},0)`);
+    gr.addColorStop(0,`rgba(${CLS_GLOW[cls]},0.12)`);
+    gr.addColorStop(1,`rgba(${CLS_GLOW[cls]},0)`);
     g.fillStyle=gr;g.fillRect(0,0,300,300);
   }
   g.drawImage(s.frames[0],150-dw/2,150-dh/2,dw,dh);
+}
+const LOOT_ART={
+  weapon:['........ss','.......ssa','......ssa.','.....ssa..','..g.ssa...','..ggsa....','...ggg....','..p..gg...','.p........','g.........'],
+  armor:['.gg....gg.','gssgbbgssg','saasggsaas','bbasrrsabb','..bassab..','..sbaabs..','..bgaagb..','..gggggg..','..abbbba..','...aaaa...'],
+  warrior:['....rrr...','.g..r..r.g','.sggggggs.','.ggsggsgg.','..ggssgg..','.sgggrggs.','.gggggggg.','.sb.gg.bs.','.sb....bs.','.g......g.'],
+  mage:['...gggg...','..gg..gg..','..pprrpp..','..iprrpi..','.iippppii.','.ipippipi.','.ipippipi.','iippippiip','iggggggggi','gg......gg'],
+  taoist:['....gg....','...g..g...','..gsssgg..','..gsrrsg..','..gsrssg..','..gssrsg..','..gsrrsg..','..gssgsg..','..ggg.gg..','..r.r..r..'],
+  bracelet:['...aggs...','..gs..ag..','.gs....ag.','.g......g.','.ag....ga.','..sggggs..','..asrrsa..','...grrg...','....gg....','..........'],
+  necklace:['.g......g.','.s......s.','.g......g.','..g....g..','...sggs...','....gg....','...gssg...','...gsag...','....gg....','..........'],
+  ring:['...gggg...','..gsrrrg..','..grrrrg..','..agggga..','.gs....ag.','.g......g.','.ga....ag.','..ga..ag..','...gggg...','..........'],
+  belt:['..........','..........','gppggggppg','ppgsrrsgpp','spgsrrsgps','ppggggggpp','gbbbbbbbbg','..........','..........','..........'],
+  boots:['gggg..gggg','sbaa..sbaa','abaa..abaa','gbaag.gbaa','abbba.abba','..bbg..bbg','..bbs..bbs','.abbg.abbg','ssgggssggg','bbbbbbbbbb'],
+  book:['.gggggggg.','gsaaaaaaag','gssssssssg','giisiiisig','giisiiisig','giiggiisig','giisiiisig','giisiiisig','giiiiiiiig','.gggggggg.']
+};
+const LOOT_ICON={};
+for(const [key,rows] of Object.entries(LOOT_ART)){
+  LOOT_ICON[key]=bakeSprite({rows,pal:{s:'#fff1c9',a:'#99d9dd',b:'#496077',g:'#e7aa4e',r:'#ec5b45',p:'#905042',i:'#5560ac'}}).frames[0];
+}
+const gearIcon=(g,cls=G.cls)=>LOOT_ICON[g==='slot6'?cls:g];
+function mountLootIcon(root,cls){
+  for(const el of root.querySelectorAll('[data-icon]')){
+    const icon=gearIcon(el.dataset.icon,cls),pic=document.createElement('canvas');
+    pic.width=icon.width;pic.height=icon.height;
+    pic.setAttribute('aria-hidden','true');
+    pic.getContext('2d').drawImage(icon,0,0);
+    el.prepend(pic);
+  }
+}
+let lootLabels=[];
+function drawLoot(o,camX,camY){
+  if(o.x<camX-16||o.x>camX+W+16||o.y<camY-16||o.y>camY+H+16)return;
+  const l=o.loot,rare=rareLoot(l),book=l.skill&&SKILLS[l.skill];
+  const color=rare?(book&&book.rarity==='e'?'#e3bcff':'#ffda79'):book?'#a4d1ff':'#92ddbd';
+  const x=Math.round(o.x),y=Math.round(o.y),bob=Math.round(Math.sin(G.t*2.6+x)*2);
+  ctx.save();
+  if(rare){
+    const glow=ctx.createLinearGradient(x,y,x,y-72);
+    glow.addColorStop(0,'rgba(255,198,92,0.34)');glow.addColorStop(1,'rgba(255,198,92,0)');
+    ctx.fillStyle=glow;ctx.fillRect(x-7,y-72,14,72);
+    ctx.strokeStyle='rgba(255,207,107,0.52)';
+    ctx.beginPath();ctx.ellipse(x,y,19+bob,6,0,0,TAU);ctx.stroke();
+    ctx.fillStyle=color;
+    for(const side of [-1,1]){
+      const sy=y-19+side*(6+bob);
+      ctx.fillRect(x+side*18-2,sy,5,1);ctx.fillRect(x+side*18,sy-2,1,5);
+    }
+  }
+  const cy=y-15+bob;
+  ctx.fillStyle='rgba(16,12,9,.9)';ctx.fillRect(x-12,cy-12,24,24);
+  ctx.strokeStyle=color;ctx.strokeRect(x-12.5,cy-12.5,25,25);
+  ctx.drawImage(gearIcon(book?'book':l.gear),x-10,cy-10,20,20);
+  const label=(rare?'✦ ':'')+(book?'':'装备·')+lootName(l);
+  ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+  const half=Math.ceil(ctx.measureText(label).width/2)+6;
+  const tx=clamp(x,camX+half+2,camX+W-half-2);let ty=y<camY+52?y+49:y-37;
+  for(let pass=0;pass<4;pass++){
+    const hit=lootLabels.find(r=>Math.abs(r.tx-tx)<r.half+half&&Math.abs(r.ty-ty)<21);
+    if(!hit)break;
+    ty=hit.ty+(ty>=hit.ty?21:-21);
+  }
+  lootLabels.push({tx,ty,half});
+  ctx.fillStyle='rgba(12,9,6,.9)';ctx.fillRect(tx-half,ty-14,2*half,19);
+  ctx.fillStyle=color;ctx.fillText(label,tx,ty);
+  ctx.restore();
 }
 function drawTrial(t){
   const hold=t.kind==='hold',r=hold?HOLD_R:SEAL_R;
@@ -5068,6 +5465,7 @@ function drawBossAction(e,top){
   ctx.restore();
 }
 function render(){
+  lootLabels=[];
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.imageSmoothingEnabled=false;
   const sc=SCENES[G.scene]||SCENES[0];
@@ -5084,6 +5482,7 @@ function render(){
   for(let x=Math.floor(camX/grid)*grid;x<camX+W+grid;x+=grid){ctx.moveTo(x,camY);ctx.lineTo(x,camY+H)}
   for(let y=Math.floor(camY/grid)*grid;y<camY+H+grid;y+=grid){ctx.moveTo(camX,y);ctx.lineTo(camX+W,y)}
   ctx.stroke();
+  drawLandmark(sc,camX,camY);
   const cx0=Math.floor(camX/grid),cy0=Math.floor(camY/grid);
   for(let cx=cx0;cx<=cx0+Math.ceil(W/grid)+1;cx++){
     for(let cy=cy0;cy<=cy0+Math.ceil(H/grid)+1;cy++){
@@ -5174,7 +5573,7 @@ function render(){
     }
   }
   for(const o of orbs){
-    if(!o.alive)continue;
+    if(!o.alive||o.loot)continue;
     if(o.chest){
       ctx.fillStyle='#8a5a2b';
       ctx.fillRect(o.x-7,o.y-6,14,12);
@@ -5266,8 +5665,10 @@ function render(){
     ctx.fillStyle=info.color;
     ctx.font='bold 10px sans-serif';
     ctx.textAlign='center';
-    ctx.fillText(info.name,it.x,y-16);
+    ctx.fillText('道具·'+info.name,it.x,y+25);
   }
+  for(const o of orbs)if(o.alive&&o.loot)drawLoot(o,camX,camY);
+  for(const it of items)if(it.alive&&it.loot)drawLoot(it,camX,camY);
   for(const e of enemies){
     if(!e.alive)continue;
     const vr=e.r*MON_VIS;
@@ -5893,6 +6294,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(G.state==='over'||e.target===$('journalBtn')&&(key==='enter'||key===' '))return;
+  if(G.state==='menu'&&e.target.classList?.contains('clsOpt')&&(key===' '||key==='enter'&&e.target.dataset.cls!==G.cls))return;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();
   if(G.state==='resume'){G.state='play';G.keys[key]=true;return}
   if(key==='c'&&(G.state==='play'||G.state==='pause')){
@@ -5908,7 +6310,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(G.state==='menu'&&['1','2','3'].includes(key)){selectCls(Object.keys(CLASSES)[Number(key)-1]);return}
-  if(key==='enter'&&G.state==='menu'){if(G.cls)freshStart();return}
+  if(key==='enter'&&G.state==='menu'){e.preventDefault();if(G.cls)freshStart();return}
   G.keys[key]=true;
 });
 window.addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
@@ -5949,6 +6351,12 @@ $('journalBtn').addEventListener('click',()=>{
   $('bookTab').firstElementChild.focus();
 });
 for(const btn of $('bookTab').children)btn.addEventListener('click',()=>showBook(btn.dataset.book));
+for(const id in CLASSES){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='btn';btn.dataset.cls=id;
+  btn.addEventListener('click',()=>showBook('gear',id));
+  $('gearTab').appendChild(btn);
+}
 $('journalBack').addEventListener('click',closeJournal);
 $('againBtn').addEventListener('click',freshStart);
 $('restartBtn1').addEventListener('click',freshStart);
