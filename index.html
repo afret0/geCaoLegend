@@ -295,7 +295,6 @@ tr.me td{color:var(--rl);font-weight:bold}
     <h1 style="font-size:26px">暂 停</h1>
     <div class="btnrow">
       <button id="resumeBtn" class="btn primary" type="button">继续</button>
-      <button id="restartBtn1" class="btn" type="button">重新开始</button>
       <button id="menuBtn1" class="btn" type="button">回主菜单</button>
     </div>
   </div>
@@ -329,7 +328,6 @@ tr.me td{color:var(--rl);font-weight:bold}
     </div>
     <div class="btnrow">
       <button id="againBtn" class="btn primary" type="button">再来一局</button>
-      <button id="menuBtn2" class="btn" type="button">回主菜单</button>
     </div>
   </div>
 </div>
@@ -346,7 +344,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const VERSION='v1.0.55';
+const VERSION='v1.0.56';
 const WIN_TIME=2700,WIN_KILLS=300,BOSS_FIRST=60,BOSS_EVERY=90,ENRAGE_AT=180,DMG_SCALE_CAP=3,CHAPTER_AT=1800;
 const RESUME_FREEZE=1.5;
 const EPS=1e-8;
@@ -6358,11 +6356,9 @@ for(const id in CLASSES){
   $('gearTab').appendChild(btn);
 }
 $('journalBack').addEventListener('click',closeJournal);
-$('againBtn').addEventListener('click',freshStart);
-$('restartBtn1').addEventListener('click',freshStart);
+$('againBtn').addEventListener('click',toMenu);
 $('resumeBtn').addEventListener('click',()=>setPause(false));
 $('menuBtn1').addEventListener('click',toMenu);
-$('menuBtn2').addEventListener('click',toMenu);
 $('pauseBtn').addEventListener('click',()=>setPause(true));
 $('charBtn').addEventListener('click',openCharPanel);
 $('charCloseBtn').addEventListener('click',closeCharPanel);
